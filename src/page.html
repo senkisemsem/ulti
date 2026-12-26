@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ulti</title>
+<meta name="claude:search" content="Magyar kártyás ulti (rablóulti) játék telefonra, egy játékosnak, két gépi ellenféllel. Licitálni, talont felvenni, rárabolni, kontrázni és lejátszani lehet, a pontokat a lap számolja. Sötétkék, kékfestő mintás asztal, hagyományos, Tell-képes magyar kártyák. Hungarian card game Ulti, single player against two bots.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Vollkorn:wght@700;800&display=swap">
+<style>
+/*STYLE*/
+</style></head><body>
+<div id="app">
+<svg id="cloth" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+<header><h1>Ulti</h1><button id="bTrick"><svg viewBox="0 0 24 24"><rect x="9" y="4" width="11" height="16" rx="2"/><path d="M6 6.500 4.800 7A2 2 0 0 0 3.800 9.600L7 18"/></svg>Előző ütés</button><button id="bScore"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20V14"/></svg>Pontok</button><button id="bRules"><svg viewBox="0 0 24 24"><path d="M12 6.500C10 4.800 7 4.300 3.500 4.500V18.500C7 18.300 10 18.800 12 20.500 14 18.800 17 18.300 20.500 18.500V4.500C17 4.300 14 4.800 12 6.500ZM12 6.500V20.500"/></svg>Szabályok</button></header>
+<section id="opps" aria-label="Ellenfelek"></section>
+<div id="con" aria-live="polite"></div>
+<main id="mid"></main>
+<div id="me"></div>
+<section id="hand" aria-label="A lapjaid"></section>
+</div>
+<dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+<script id="engine">
+/*ENGINE*/
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), U = Ulti, KEY = 'ulti.v1';
+const NAMES = ['Te', 'Bözsi', 'Feri'], KN = ['', 'kontra', 'rekontra', 'szubkontra', 'mordkontra', 'hirschkontra', 'Fedák Sári'];
+const CN = { p: 'parti', h: 'száz', u: 'ulti', a: 'négy ász', d: 'durchmars', b: 'betli' };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const suit = (s, a = '') => `<img src="lapok/s${s}.webp" alt="" ${a}>`;
+const signed = n => n > 0 ? '+' + n : n < 0 ? '\u2212' + -n : '0';
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+/* ---------- Kártyaképek: lapok/<lap>.webp, színjelek: lapok/s<szín>.webp ---------- */
+const card = c => `<img src="lapok/${c}.webp" alt="" decoding="sync" draggable="false">`;
+const keep = [...Array(32).keys(), 's0', 's1', 's2', 's3', 'p1', 'p2'].map(n => { const i = new Image(); i.src = `lapok/${n}.webp`; return i; }); // hogy ne villogjanak
+const label = c => U.SUITS[c >> 3] + ' ' + ((c & 7) < 4 ? U.RANKS[c & 7] : U.RANKS[c & 7].toLowerCase());
+
+/* ---------- Az abrosz mintája ---------- */
+{
+  const ring = (n, f, off = 0) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${(i + off) * 360 / n})">${f}</g>`).join('');
+  const tulip = 'M0-122C-13-128-20-144-17-164-8-160-3-153 0-145 3-153 8-160 17-164 20-144 13-128 0-122ZM0-145C-6-153-6-164 0-174 6-164 6-153 0-145M0-122V-138M-6-128C-11-135-13-144-12-153M6-128C11-135 13-144 12-153', leaf = 'M3-118C16-114 32-119 41-133 26-137 10-131 3-118ZM3-118C14-122 26-127 41-133M12-117 17-122M20-119 24-125M14-126 17-123';
+  $('cloth').innerHTML = `<g fill="none" stroke="#b9c8f3" stroke-width="1" stroke-linecap="round">${ring(12, `<path d="${tulip}"/><path d="${leaf}"/><path d="${leaf}" transform="scale(-1 1)"/>`)}<circle r="112"/><circle r="107" stroke-width=".6"/><circle r="186"/><circle r="191" stroke-width=".6"/></g><g fill="#b9c8f3">${ring(12, '<circle cy="-150" r="2.200"/><circle cy="-159" r="1.600"/><circle cy="-167" r="1.200"/><circle cy="-174" r=".9"/>', .5)}${ring(96, '<circle cy="-101" r=".9"/>')}${ring(120, '<circle cy="-197" r="1"/>')}</g>`;
+}
+
+/* ---------- Állapot ---------- */
+let G = null, sel = [], build = null, tip = null, hold = null, busy = false, kSel = [], gen = 0, dealt = false, shown = '', panel = '';
+const fresh = () => ({ S: null, hist: [], opt: { plain: false, confirm: false, fast: false } });
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} };
+const valid = g => g && g.S && g.S.v === 1 && Array.isArray(g.hist) && g.opt;
+window.claude?.hot?.snapshot?.(() => G);
+
+/* ---------- Gépi játékos háttérszálon ---------- */
+let W = null, seq = 0; const wait = {};
+try {
+  W = new Worker(URL.createObjectURL(new Blob([$('engine').textContent + '\nonmessage=e=>{let r;try{r=Ulti.decide(e.data.v,e.data.ms)}catch(x){r=null}postMessage({id:e.data.id,r})}'], { type: 'text/javascript' })));
+  const fail = () => { W = null; for (const id in wait) { wait[id](null); delete wait[id]; } };
+  W.onmessage = e => { const f = wait[e.data.id]; delete wait[e.data.id]; f?.(e.data.r); };
+  W.onerror = fail;
+} catch (e) { W = null; }
+async function think(v, ms) {
+  let r = null;
+  if (W) r = await new Promise(res => { const id = ++seq; wait[id] = res; W.postMessage({ id, v, ms }); });
+  return r || U.decide(v, Math.min(ms, 250));
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function act(a) {
+  const n = G.S.tricks.length;
+  G.S = U.apply(G.S, a); sel = []; build = null; tip = null; kSel = [];
+  if (G.S.phase === 'end') { const r = G.S.result; G.hist.unshift({ bid: r.bid, solo: r.solo, delta: r.delta }); G.hist.length = Math.min(G.hist.length, 200); }
+  save();
+  if (G.S.tricks.length > n) { // az ütés maradjon egy kicsit látható
+    hold = { ...G.S.tricks[n] }; const mine = gen;
+    clearTimeout(act.t); act.t = setTimeout(() => { if (mine === gen) release(); }, G.opt.fast ? 700 : 1500);
+  }
+  draw(); step();
+}
+function release() { // az ütés a nyerteséhez csúszik
+  if (!hold || hold.gone) return; clearTimeout(act.t); const h = hold, mine = gen; hold.gone = true;
+  $('mid').querySelector('.table')?.classList.add('sweep', 'w' + h.win);
+  setTimeout(() => { if (mine !== gen || hold !== h) return; hold = null; draw(); step(); }, 260);
+}
+async function step() {
+  const S = G.S; if (hold || busy || S.turn <= 0 || S.phase === 'end') return;
+  busy = true; const mine = gen, t = Date.now();
+  let a = await think(U.view(S, S.turn), 450);
+  await sleep(Math.max(0, (G.opt.fast ? 250 : S.phase === 'play' ? 650 : 900) - (Date.now() - t)));
+  busy = false;
+  if (mine !== gen) return step();
+  act(a);
+}
+function newDeal(reset) { gen++; hold = null; sel = []; build = null; tip = null; if (reset) G.hist = []; G.S = U.deal(reset ? null : G.S, G.opt); dealt = true; save(); draw(); step(); }
+
+/* ---------- Rajzolás ---------- */
+// [szöveg, bemondás-e]
+function says(seat) {
+  const S = G.S; if (S.phase === 'end') return ['', false];
+  const n = S.tricks.length + (S.trick.length && !hold ? 1 : 0), m = S.marr[seat];
+  if (S.solo >= 0 && n <= 1 && m && S.phase === 'play' || hold && S.tricks.length === 1 && m) { const w = []; if (m.n40) w.push('Negyven!'); if (m.n20) w.push(m.n20 > 1 ? m.n20 + '\u00d7 húsz!' : 'Húsz!'); if (w.length) return [w.join(' '), true]; }
+  if (S.turn === seat && seat && !hold && S.phase !== 'play') return ['Gondolkodik\u2026', false];
+  const e = [...S.log].reverse().find(x => x.seat === seat);
+  if (S.solo >= 0 && (S.tricks.length > 1 || !e || e.t !== 'kontra')) return [(S.solo === seat && seat ? 'Felvevő, ' : '') + S.tricks.filter(t => t.win === seat).length + ' ütés', false];
+  if (!e) return ['', false];
+  if (e.t === 'pass') return ['Passz', true]; if (e.t === 'take') return ['Felveszem', true]; if (e.t === 'bid') return [U.bid(e.code).name, true];
+  return [cap(e.items.map(([id, l]) => KN[l] + ' ' + CN[id]).join(', ')), true];
+}
+const sayHtml = seat => { const [t, l] = says(seat); return `<div class="say${l ? ' loud' : ''}">${esc(t)}</div>`; };
+const strength = (c, nt) => (c >> 3) * 8 + (U.toP(c, nt) & 7);
+const sorted = (cards, nt) => cards.slice().sort((a, b) => strength(a, nt) - strength(b, nt));
+function kontraText(S) {
+  if (!S.k) return ''; const seen = {}, out = [];
+  for (const x of S.k) if (x.lv) { const t = KN[x.lv] + ' ' + CN[x.id] + (x.def >= 0 && S.k[0].lv !== S.k[1].lv ? ' (' + NAMES[x.def] + ')' : '') + ' \u00d7' + 2 ** x.lv; if (!seen[t]) out.push(t); seen[t] = 1; }
+  return out.join(', ');
+}
+function draw() {
+  const S = G.S, b = S.bid && U.bid(S.bid), open = U.exposed(S), myTurn = S.turn === 0 && !hold;
+  $('opps').innerHTML = [2, 1].map(i => `<div class="opp${i === 1 ? ' r' : ''}${S.turn === i && !hold ? ' on' : ''}"><img class="face" src="lapok/p${i}.webp" alt=""><div><div class="name">${NAMES[i]}<span class="pts">${signed(S.scores[i])}</span></div>${sayHtml(i)}</div>${open && S.phase !== 'end' ? '<div class="openhand">' + sorted(S.hands[i], b.nt).map(c => `<span>${suit(c >> 3)}${['7', '8', '9', '10', 'Al', 'Fe', 'Ki', 'Ász'][c & 7]}</span>`).join('') + '</div>' : `<div class="backs" role="img" aria-label="${S.hands[i].length} lap">${S.hands[i].map((_, k, h) => `<i style="--i:${k};--m:${(h.length - 1) / 2}"></i>`).join('')}</div>`}</div>`).join('');
+  let con = '';
+  if (b && S.phase !== 'end') {
+    const k = kontraText(S), who = S.solo >= 0 ? S.solo : S.holder;
+    con = `<div class="plaque">${S.trump >= 0 ? suit(S.trump) : ''}<span><b>${esc(b.name)}</b><small>${who ? NAMES[who] + ' játssza' : 'Te játszod'}${S.trump >= 0 ? ', adu a ' + U.SUITS[S.trump] : ''}</small>${k ? `<small>${esc(cap(k))}</small>` : ''}</span><span class="val">${b.value}</span></div>`;
+    if (S.solo < 0) con = con.replace(' játssza', ' licitje').replace('Te játszod', 'A te licited');
+  }
+  $('con').innerHTML = con;
+  // Ugyanaz a panel csak egyszer ússzon be.
+  const key = S.round + S.phase + S.turn + S.log.length + !!hold; $('mid').className = key === panel ? 'still' : ''; panel = key;
+  drawMid(S, b, myTurn);
+  $('me').className = myTurn && S.phase !== 'end' ? 'on' : '';
+  const canTip = myTurn && S.phase !== 'end';
+  $('me').innerHTML = `<div class="name">Te<span class="pts">${signed(S.scores[0])}</span></div><div class="st">${myTurn && S.phase === 'play' ? '<div class="say">Te jössz</div>' : myTurn && S.phase === 'bid' ? '<div class="say">Te licitálsz</div>' : sayHtml(0)}</div>${canTip ? '<button id="bTip" class="tipb"><svg viewBox="0 0 24 24"><path d="M9 18H15M10 21H14M8.500 15C6.800 13.700 6 12 6 10A6 6 0 0 1 18 10C18 12 17.200 13.700 15.500 15Z"/></svg>Tipp</button>' : ''}`;
+  if (canTip) $('bTip').onclick = giveTip;
+  const nt = b ? b.nt && S.phase !== 'bid' : false, hand = sorted(S.hands[0], S.phase === 'bid' && build ? build.nt : nt);
+  const ok = myTurn && S.phase === 'play' ? U.legal(S, 0) : null;
+  $('hand').className = dealt ? 'deal' : ''; dealt = false;
+  $('hand').style.setProperty('--n', hand.length > 10 ? 6 : 5);
+  $('hand').innerHTML = hand.map((c, i) => `<button class="card${ok && !ok.includes(c) ? ' off' : ''}${sel.includes(c) ? ' sel' : ''}${tip === c ? ' tip' : ''}${S.phase === 'bid' && S.turn === 0 && S.picked?.includes(c) ? ' got' : ''}" style="--i:${i}" data-c="${c}" aria-label="${label(c)}" ${myTurn && (S.phase === 'bid' || ok?.includes(c)) ? '' : 'disabled'}>${card(c)}</button>`).join('');
+  $('bTrick').hidden = !(S.phase === 'play' && S.tricks.length);
+}
+$('hand').onclick = e => {
+  const el = e.target.closest('[data-c]'); if (!el || el.disabled) return; const c = +el.dataset.c, S = G.S;
+  if (S.phase === 'bid') { sel = sel.includes(c) ? sel.filter(x => x !== c) : [...sel, c].slice(-2); draw(); }
+  else if (S.phase === 'play') { if (G.opt.confirm && !sel.includes(c)) { sel = [c]; draw(); } else act({ t: 'play', card: c }); }
+};
+const btn = (id, t, c = '', x = '') => `<button id="${id}" class="${c}" ${x}>${t}</button>`;
+const tipLine = () => tip ? `<p class="note"><b>Tipp:</b> ${tip}</p>` : '';
+function drawMid(S, b, myTurn) {
+  const m = $('mid');
+  if (S.phase === 'end' && !hold) return drawEnd(S, m);
+  if (myTurn && S.phase === 'bid') return drawBid(S, m);
+  if (myTurn && S.phase === 'auction') {
+    const mine = S.holder === 0, top = U.curRank(S) >= U.TOP;
+    m.innerHTML = `<div class="sheet"><h2>${mine ? 'Mindenki passzolt' : 'Felveszed a talont?'}</h2><p class="note">${mine ? 'Lejátszod a bemondásodat, vagy rárabolsz a saját licitedre?' : 'Ha felveszed, nagyobbat kell mondanod, mint ' + NAMES[S.holder] + '.'}</p>${tipLine()}<div class="acts">${btn('aPass', mine ? 'Lejátszom' : 'Passz', mine ? 'go' : '')}${btn('aTake', mine ? 'Rárabolok' : 'Felveszem', mine ? '' : 'go', top ? 'disabled' : '')}</div></div>`;
+    $('aPass').onclick = () => act({ t: 'pass' }); $('aTake').onclick = () => act({ t: 'take' }); return;
+  }
+  if (myTurn && S.phase === 'trump') {
+    const lack = s => { const p = U.pairs(S.hands[0], s), w = []; if (b.h === 40 && !p.n40) w.push('negyvened'); if (b.h === 20 && !p.n20) w.push('húszad'); if (b.u && !S.hands[0].includes(s * 8)) w.push('hetesed'); return w.length ? 'nincs ' + w.join(', ') : S.hands[0].filter(c => c >> 3 === s).length + ' lapod van'; };
+    m.innerHTML = `<div class="sheet"><h2>Mi legyen az adu?</h2><div class="suits">${[1, 2, 3].map(s => btn('t' + s, suit(s) + cap(U.SUITS[s]) + `<small>${lack(s)}</small>`)).join('')}</div>${tipLine()}</div>`;
+    for (const s of [1, 2, 3]) $('t' + s).onclick = () => act({ t: 'trump', suit: s }); return;
+  }
+  if (myTurn && S.phase === 'kontra') {
+    const el = U.kEligible(S, 0), name = KN[S.k[el[0]].lv + 1];
+    m.innerHTML = `<div class="sheet"><h2>${cap(name)}?</h2><div class="ks">${el.map(i => `<button data-k="${i}" aria-pressed="${kSel.includes(i)}"><span>${S.k[i].def >= 0 && S.solo === 0 ? NAMES[S.k[i].def] + ' kontrájára' : cap(KN[S.k[i].lv + 1]) + ' ' + CN[S.k[i].id]}</span><i>\u00d7${2 ** (S.k[i].lv + 1)}</i></button>`).join('')}</div>${tipLine()}<div class="acts">${btn('kGo', kSel.length ? 'Bemondom' : 'Nem mondok semmit', kSel.length ? 'go' : '')}</div></div>`;
+    m.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { const i = +x.dataset.k; kSel = kSel.includes(i) ? kSel.filter(y => y !== i) : [...kSel, i]; draw(); });
+    $('kGo').onclick = () => act({ t: 'kontra', items: kSel }); return;
+  }
+  const show = hold ? hold.cards : S.trick;
+  if (S.solo >= 0 || hold) {
+    const key = S.round + ':' + (S.tricks.length * 3 + S.trick.length), fresh = key !== shown; shown = key;
+    m.innerHTML = `<div class="table">${show.map((x, i) => `<div class="c p${x.seat}${hold && hold.win === x.seat ? ' win' : ''}${fresh && i === show.length - 1 ? ' new' : ''}" style="z-index:${i}"><div class="card" role="img" aria-label="${NAMES[x.seat]}: ${label(x.card)}">${card(x.card)}</div></div>`).join('')}</div>`;
+    if (hold) m.firstElementChild.onclick = release;
+  } else m.innerHTML = `<p class="wait">${b ? '' : NAMES[S.turn] + ' kezdi a licitet'}</p>`;
+}
+/* Licit összeállítása */
+function code() {
+  const x = build; if (x.nt) return x.n;
+  const s = (x.h || '') + (x.u ? 'U' : '') + (x.a ? 'A' : '') + (x.d || ''); return (s || 'P') + (x.r ? 'R' : '');
+}
+function drawBid(S, m) {
+  if (!build) build = { nt: false, n: 'B0', r: true, h: '', u: false, a: false, d: '' };
+  const x = build, c = code(), b = U.bid(c), can = U.canBid(S, c), hand = S.hands[0].filter(k => !sel.includes(k));
+  const tg = (k, t, on) => `<button data-b="${k}" aria-pressed="${!!on}">${t}</button>`;
+  let warn = '';
+  if (!can) warn = c === 'P' ? 'Sima passz nincs, csak piros.' : 'Ez nem nagyobb, mint a mostani: ' + U.bid(S.bid).name + ' (' + U.bid(S.bid).value + ').';
+  else if (sel.length < 2) warn = 'Koppints ' + (sel.length ? 'még egy' : 'két') + ' lapra, ami a talonba megy.';
+  else if (!b.nt) {
+    const ts = b.red ? [0] : [1, 2, 3], fits = ts.filter(t => { const p = U.pairs(hand, t); return (!b.u || hand.includes(t * 8)) && (b.h !== 40 || p.n40) && (b.h !== 20 || p.n20); });
+    if (!fits.length) warn = 'Vigyázz: ' + (b.u && !ts.some(t => hand.includes(t * 8)) ? 'nincs nálad az adu hetes.' : b.h ? 'nincs hozzá megfelelő ' + (b.h === 40 ? 'negyvened.' : 'húszad.') : 'ez így nem teljesíthető.');
+    else if (b.a && [0, 1, 2, 3].some(s => sel.includes(s * 8 + 7))) warn = 'Vigyázz: ászt teszel a talonba.';
+  }
+  const chip = (k, t, v, on, full) => `<button data-b="${k}" aria-pressed="${!!on}"${full ? ` aria-label="${full}, ${v} pont"` : ''}><span>${t}</span><i>${v}</i></button>`, z = x.r ? 2 : 1;
+  m.innerHTML = `<div class="sheet"><div class="top"><h2>${esc(b.name)}</h2><span class="val">${b.value}</span></div><div class="bar"><div class="seg">${tg('t', 'Adus', !x.nt)}${tg('nt', 'Színtelen', x.nt)}</div>${x.nt ? '' : `<button class="reds" data-b="r" aria-pressed="${x.r}">${suit(0)}Piros</button>`}</div><div class="grid">` +
+    (x.nt ? [['B0', 'Betli', 5], ['B1', 'Rebetli', 10], ['B2', 'Terített', 20, 'Terített betli'], ['N0', 'Durch', 6, 'Színtelen durchmars'], ['N1', 'Redurch', 12, 'Redurchmars'], ['N2', 'Terített', 24, 'Terített színtelen durchmars']].map(([k, t, v, f]) => chip(k, t, v, x.n === k, f)).join('')
+      : chip('4', '40-100', 4 * z, x.h === '4') + chip('2', '20-100', 8 * z, x.h === '2') + chip('u', 'Ulti', 4 * z, x.u) + chip('a', 'Négy ász', 4 * z, x.a) + chip('D', 'Durch', 6 * z, x.d === 'D', 'Durchmars') + chip('O', 'Terített', 12 * z, x.d === 'O', 'Terített durchmars')) +
+    `</div><p class="note">${tip ? '<b>Tipp:</b> ' + tip : esc(warn) || 'A két kijelölt lap megy a talonba.'}</p><div class="acts">${btn('bGo', 'Bemondom', 'go', can && sel.length === 2 ? '' : 'disabled')}</div></div>`;
+  m.querySelectorAll('[data-b]').forEach(e => e.onclick = () => {
+    const k = e.dataset.b; tip = null;
+    if (k === 't') x.nt = false; else if (k === 'nt') x.nt = true; else if (k === 'r') x.r = !x.r; else if (k === '4' || k === '2') x.h = x.h === k ? '' : k;
+    else if (k === 'u') x.u = !x.u; else if (k === 'a') { x.a = !x.a; if (x.a) x.d = ''; } else if (k === 'D' || k === 'O') { x.d = x.d === k ? '' : k; if (x.d) x.a = false; } else x.n = k;
+    draw();
+  });
+  $('bGo').onclick = () => act({ t: 'bid', code: c, drop: sel });
+}
+function drawEnd(S, m) {
+  const r = S.result, b = U.bid(r.bid), me = r.delta[0], same = r.items.every(i => i.per[0] === i.per[1]);
+  const show = v => r.solo === 0 ? v : -v; // a te szemszögedből
+  m.innerHTML = `<div class="sheet"><div class="top"><div><h2>${me > 0 ? 'Nyertél' : me < 0 ? 'Vesztettél' : 'Döntetlen'}</h2><p class="note">${NAMES[r.solo]}: ${esc(b.name)}${r.trump > 0 ? ', ' + U.SUITS[r.trump] : ''}${b.nt ? '' : `<br>Felvevő ${r.ptsS}, védők ${r.ptsD} pont`}${r.solo === 0 && same ? '<br>Tételek ellenfelenként:' : ''}</p></div><span class="big${me < 0 ? ' neg' : ''}">${signed(me)}</span></div>
+  <div class="items">${r.items.map(i => `<span>${esc(cap(i.name))}${i.mul[0] > 1 && same ? ' \u00d7' + i.mul[0] : ''}</span><b>${same ? signed(show(i.per[0])) : i.per.map((v, k) => NAMES[r.defs[k]] + ' ' + signed(show(v))).join(', ')}</b>`).join('')}<span>Talon</span><b class="minis">${S.talon.map(c => `<span class="card" role="img" aria-label="${label(c)}">${card(c)}</span>`).join('')}</b></div>
+  <div class="sum">${[2, 0, 1].map(i => `<div>${NAMES[i]}<b>${signed(S.scores[i])}</b>${signed(r.delta[i])}</div>`).join('')}</div>
+  <div class="acts foot">${btn('eNext', 'Következő osztás', 'go')}</div></div>`;
+  $('eNext').onclick = () => newDeal(false);
+}
+async function giveTip() {
+  const S = G.S, mine = gen, r = await think(U.view(S, 0), 700); if (mine !== gen || G.S !== S) return;
+  if (r.t === 'play') { tip = r.card; }
+  else if (r.t === 'bid') {
+    const b = U.bid(r.code), h = r.code; sel = r.drop.slice();
+    build = { nt: b.nt, n: b.nt ? h : 'B0', r: b.red, h: b.h === 40 ? '4' : b.h ? '2' : '', u: !b.nt && b.u, a: !b.nt && b.a, d: b.nt || !b.d ? '' : b.open ? 'O' : 'D' };
+    tip = esc(b.name) + ', a talonba: ' + r.drop.map(label).join(' és ') + '.';
+  } else if (r.t === 'kontra') { kSel = r.items; tip = r.items.length ? 'érdemes bemondani.' : 'most inkább ne mondj semmit.'; }
+  else if (r.t === 'trump') tip = esc(U.SUITS[r.suit]) + ' legyen az adu.';
+  else tip = r.t === 'take' ? (S.holder === 0 ? 'rárabolnék.' : 'felvenném.') : (S.holder === 0 ? 'lejátszanám.' : 'passzolnék.');
+  draw();
+}
+
+/* ---------- Ablakok ---------- */
+function openDlg(title, body) { $('dlgIn').innerHTML = `<div class="top"><h2>${title}</h2>${btn('dClose', 'Bezárás')}</div>${body}`; $('dClose').onclick = () => $('dlg').close(); if (!$('dlg').open) $('dlg').showModal(); $('dlgIn').scrollTop = 0; }
+$('bTrick').onclick = () => { const t = G.S.tricks.at(-1); if (t) openDlg('Előző ütés', `<p>${t.win ? NAMES[t.win] + ' vitte.' : 'Te vitted.'}</p><div class="trio">${t.cards.map(x => `<div class="${x.seat === t.win ? 'w' : ''}">${NAMES[x.seat]}<div class="card" role="img" aria-label="${label(x.card)}">${card(x.card)}</div></div>`).join('')}</div>`); };
+function scoreDlg(ask) {
+  const S = G.S;
+  openDlg('Pontok', `<div class="sum">${[2, 0, 1].map(i => `<div>${NAMES[i]}<b>${signed(S.scores[i])}</b></div>`).join('')}</div><h3>Leosztások</h3><table><tr><th>Bemondás</th>${[0, 1, 2].map(i => `<th class="n">${NAMES[i]}</th>`).join('')}</tr>${G.hist.map(h => `<tr><td>${esc(U.bid(h.bid).name)} (${NAMES[h.solo]})</td>${h.delta.map(v => `<td class="n">${signed(v)}</td>`).join('')}</tr>`).join('')}</table>${G.hist.length ? '' : '<p>Még nincs lejátszott osztás.</p>'}<div class="acts">${ask ? btn('zYes', 'Igen, nullázom', 'go') + btn('zNo', 'Mégsem') : btn('zAsk', 'Új játék nulláról')}</div>`);
+  if (ask) { $('zYes').onclick = () => { $('dlg').close(); newDeal(true); }; $('zNo').onclick = () => scoreDlg(false); } else $('zAsk').onclick = () => scoreDlg(true);
+}
+$('bScore').onclick = () => scoreDlg(false);
+function rulesDlg(tab = 'j') {
+  const o = G.opt, set = (k, t) => `<button class="set" role="switch" data-o="${k}" aria-checked="${o[k]}">${t}</button>`;
+  openDlg('Szabályok', `<div class="seg">${[['j', 'Játék'], ['l', 'Licitsor'], ['b', 'Beállítás']].map(([k, t]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>` + { b: `${set('plain', 'Sima passz is mondható (1 pont), a következő osztástól')}${set('confirm', 'A lapot csak második koppintásra tegye le')}${set('fast', 'Gyors játék')}`, j: `
+  <h3>Licit</h3><ul><li>A kezdő 12 lapot kap, kettőt talonba tesz és bemond. A legkisebb bemondás a piros passz.</li><li>Aki felveszi a talont, annak nagyobbat kell mondania. Aki passzolt, később is felveheti.</li><li>Ha a másik kettő passzol, a saját licitedre is rárabolhatsz.</li><li>A nem piros adut a felvevő a licit végén nevezi meg.</li></ul>
+  <h3>Lejátszás</h3><ul><li>Színre színt kell adni, és ha lehet, felül kell ütni. Ha nincs szín, aduzni kell.</li><li>Aduban a sorrend: ász, X, király, felső, alsó, IX, VIII, VII. Színtelenben a X az alsó alatt van.</li><li>Az ász és a X 10 pont, az utolsó ütés 10. A talonban lévő pontok a védőké.</li><li>Húszat és negyvenet az első lapnál a gép magától bemondja mindenkinek. Százas és durchmars játékban nincs külön húsz és negyven.</li><li>Az ulti hetesét a felvevő csak akkor teheti le előbb, ha nincs más szabályos lapja.</li><li>Négy ász: a felvevőnek mind a négy ászt ütésben kell elvinnie.</li><li>Terített játékban az első ütés után minden kéz látható.</li></ul>
+  <h3>Kontra</h3><ul><li>Az első ütés után, a második hívása előtt mondható, elemenként.</li><li>Kontra \u00d72, rekontra \u00d74, szubkontra \u00d78, mordkontra \u00d716, hirschkontra \u00d732, Fedák Sári \u00d764.</li><li>Adus játékban a kontra mindkét védőre érvényes, színtelenben csak arra, aki mondta.</li></ul>
+  <h3>Csendes figurák</h3><ul><li>Száz 2 (a parti 1 pontja helyett), ulti 2, négy ász 2, durchmars 3. Pirosban a duplája, és a parti kontrája ezeket is szorozza.</li><li>Ha valaki az adu hetest az utolsó ütésben teszi le és nem viszi el vele, 4 pontot veszít (pirosban 8).</li><li>A bukott, bemondott ulti további 4 pont (pirosban 8), ezt a kontra nem szorozza.</li></ul>`, l: `<p style="margin-top:12px">Az egy sorban lévők nem licitálhatók egymásra.</p><table><tr><th>Bemondás</th><th class="n">Pont</th></tr>${U.LADDER.map(r => { const l = r.split(' ').filter(c => c !== 'P' || o.plain); return l.length ? `<tr><td>${l.map(c => esc(U.bid(c).name)).join(', ')}</td><td class="n">${U.bid(l[0]).value}</td></tr>` : ''; }).join('')}</table>` }[tab]);
+  $('dlgIn').querySelectorAll('[data-tab]').forEach(e => e.onclick = () => rulesDlg(e.dataset.tab));
+  $('dlgIn').querySelectorAll('[data-o]').forEach(e => e.onclick = () => { const k = e.dataset.o; o[k] = !o[k]; e.setAttribute('aria-checked', o[k]); sel = []; save(); draw(); });
+}
+$('bRules').onclick = () => rulesDlg();
+
+function start(d) {
+  let g = null; try { g = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  G = valid(d) ? d : valid(g) ? g : fresh();
+  if (!G.S) { G.S = U.deal(null, G.opt); dealt = true; }
+  save(); draw(); step();
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+}
+</script></body></html>

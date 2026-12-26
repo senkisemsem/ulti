@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ulti</title>
+<meta name="claude:search" content="Magyar kártyás ulti (rablóulti) játék telefonra, egy játékosnak, két gépi ellenféllel. Licitálni, talont felvenni, rárabolni, kontrázni és lejátszani lehet, a pontokat a lap számolja. Sötétkék, kékfestő mintás asztal, hagyományos, Tell-képes magyar kártyák. Hungarian card game Ulti, single player against two bots.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Vollkorn:wght@700;800&display=swap">
+<style>
+:root{color-scheme:dark;--cloth:#14214f;--deep:#0a1230;--print:#b9c8f3;--soft:#bccaf0;--paper:#0d1739;--tint:#ffffff12;--rule:#ffffff24;--ink:#f3f6ff;--mute:#a9b7e0;--dark:#111b42;--red:#bf1d2b;--hot:#ff8088;--display:Vollkorn,Georgia,serif}
+*{box-sizing:border-box;min-width:0;font-variant-numeric:lining-nums!important}
+html,body{height:100%;margin:0}
+body{background:var(--deep);color:#fff;font:500 17px/1.3 'Alegreya Sans',system-ui,sans-serif;overflow:hidden;font-variant-numeric:lining-nums;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#app{position:relative;isolation:isolate;height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;overflow:clip;padding:env(safe-area-inset-top,0px) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:radial-gradient(ellipse 85% 52% at 50% 43%,#2a4290,#1a2a63 55%,#0d1638);user-select:none;-webkit-user-select:none}
+#cloth{position:absolute;z-index:-1;left:50%;top:44%;width:min(132%,640px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.42;pointer-events:none}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.1}
+h2{font-size:23px}h3{font-size:19px;margin:20px 0 6px}
+[hidden]{display:none!important}
+button{font:700 16px/1.1 'Alegreya Sans',system-ui,sans-serif;color:var(--ink);background:#ffffff0f;border:1px solid #ffffff38;border-radius:8px;min-height:46px;padding:6px 12px;cursor:pointer;transition:transform .08s,background .12s}
+button:active:not(:disabled){transform:scale(.97)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px;}
+button:disabled{cursor:default}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-size:18px;box-shadow:inset 0 1px 0 #ffffff40,0 2px 6px #0006}
+button.go:disabled{background:var(--tint);border-color:var(--tint);color:var(--mute);box-shadow:none}
+
+header{display:flex;align-items:center;margin:0 -4px;flex:none}
+header h1{flex:1;font-size:27px;padding-left:6px}
+header button{background:none;border:0;color:var(--soft);font-size:13px;min-height:50px;min-width:62px;padding:5px 6px;display:grid;justify-items:center;gap:2px;align-content:center}
+header svg,.tipb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+#opps{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none;padding-top:4px;align-items:start}
+.opp{display:grid;grid-template-columns:58px minmax(0,1fr);column-gap:9px;align-items:center}
+.opp.r{grid-template-columns:minmax(0,1fr) 58px;text-align:right}
+.opp.r .face{order:2}
+.face{width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 4px 12px #0008;display:block;background:#fff}
+.opp.on .face{box-shadow:0 0 0 2px #fff,0 0 0 6px #e0303f,0 4px 10px #0006;animation:turn 1.1s ease-in-out infinite alternate}
+@keyframes turn{to{box-shadow:0 0 0 2px #fff,0 0 0 4px #e0303f,0 4px 10px #0006}}
+.name{font-weight:800;font-size:18px;line-height:1.1}
+.pts{font:800 18px/1 var(--display);margin-inline:6px 0}
+.opp.r .name{display:flex;flex-direction:row-reverse}.opp.r .pts{margin-inline:0 6px}
+.say{font-size:15px;line-height:1.12;color:var(--soft);min-height:18px;margin-top:3px}
+.say.loud{display:inline-block;background:#fff;color:var(--dark);font-weight:800;border-radius:7px;padding:4px 9px 5px;margin-top:4px;animation:pop .18s ease-out}
+.opp .say.loud{border-top-left-radius:2px}.opp.r .say.loud{border-radius:7px 2px 7px 7px}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.backs{grid-column:1/-1;order:3;display:flex;height:32px;overflow:hidden;margin-top:7px;padding:3px 0 0 5px}
+.opp.r .backs{justify-content:flex-end;padding:3px 5px 0 0}
+.backs i{flex:none;width:29px;height:47px;margin-right:-16px;border-radius:3px;border:2px solid #fff;background:repeating-linear-gradient(45deg,#fff5 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,#fff5 0 1px,transparent 1px 4px),#a51c29;box-shadow:-1px 0 2px #0007;transform:rotate(calc((var(--i) - var(--m))*2.2deg));transform-origin:50% 160%}
+.backs i:last-child{margin-right:0}
+.openhand{grid-column:1/-1;order:3;display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+.opp.r .openhand{justify-content:flex-end}
+.openhand span{background:#fff;color:var(--dark);border-radius:4px;padding:2px 4px;font-size:14px;line-height:1.15;font-weight:800;display:inline-flex;align-items:center;gap:2px}
+.openhand img{width:13px;height:13px}
+
+#con{flex:none;display:flex;justify-content:center;padding-top:8px}
+#con:empty{display:none}
+.plaque{display:flex;align-items:center;gap:8px;max-width:100%;background:#0a1230e6;border-radius:9px;padding:5px 6px 5px 11px;font-size:16px;line-height:1.12;box-shadow:0 0 0 1px #ffffff2e}
+.plaque img{width:25px;height:25px;flex:none}
+.plaque b{font-weight:800}.plaque small{display:block;font-size:14px;color:var(--soft)}
+.val{flex:none;min-width:32px;text-align:center;font:800 19px/1 var(--display);background:var(--red);color:#fff;border-radius:6px;padding:6px 7px 5px}
+
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+main>*{margin-block:auto}
+main:has(>.table){overflow:visible}
+.wait{text-align:center;color:var(--soft);font-size:18px}
+.table{position:relative;flex:1;min-height:150px;max-height:330px;width:100%}
+.table .c{position:absolute;width:84px;top:50%;left:50%}
+.table .p0{transform:translate(-50%,-34%)}.table .p1{transform:translate(56%,-64%) rotate(5deg)}.table .p2{transform:translate(-156%,-64%) rotate(-5deg)}
+.table .card{box-shadow:0 5px 12px #0007}
+.table .win{z-index:5!important}
+.table .win .card{box-shadow:0 0 0 3px #fff,0 6px 16px #0008}
+.new{animation:.24s cubic-bezier(.2,.8,.3,1)}
+.p0.new{animation-name:f0}.p1.new{animation-name:f1}.p2.new{animation-name:f2}
+@keyframes f0{from{transform:translate(-50%,90%) scale(.9)}}
+@keyframes f1{from{transform:translate(150%,-190%) rotate(40deg) scale(.45);opacity:.3}}
+@keyframes f2{from{transform:translate(-250%,-190%) rotate(-40deg) scale(.45);opacity:.3}}
+.sweep .c{transition:transform .26s ease-in,opacity .26s ease-in;opacity:0}
+.sweep.w0 .c{transform:translate(-50%,130%) scale(.4)}.sweep.w1 .c{transform:translate(170%,-200%) scale(.3)}.sweep.w2 .c{transform:translate(-270%,-200%) scale(.3)}
+
+.card{display:block;width:100%;aspect-ratio:264/433;overflow:hidden;background:#fff;border-radius:6px;box-shadow:0 2px 5px #0006;padding:0;border:0;min-height:0}
+.card img{width:100%;height:100%;display:block;pointer-events:none;-webkit-touch-callout:none}
+#hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 5px;flex:none;width:100%}
+#hand .card{position:relative;flex:none;width:min(calc((100% - (var(--n) - 1)*5px)/var(--n)),82px);transition:transform .14s,filter .14s}
+#hand .card.off{filter:brightness(.55) saturate(.7)}
+#hand .card.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--red),0 9px 14px #0008;z-index:2}
+#hand .card.tip{transform:translateY(-8px);box-shadow:0 0 0 3px #fff,0 9px 14px #0008;z-index:2}
+#hand .card.got::after{content:"";position:absolute;inset:auto 0 0;height:6px;background:var(--red)}
+#hand.deal .card{animation:deal .3s cubic-bezier(.2,.8,.3,1) backwards;animation-delay:calc(var(--i)*32ms)}
+@keyframes deal{from{transform:translateY(-240px) rotate(-14deg) scale(.6);opacity:0}}
+
+#me{display:flex;align-items:center;gap:10px;flex:none;min-height:46px;margin-bottom:8px;padding-left:4px}
+#me .name{font-size:19px}#me .st{flex:1}#me .say{margin:0}
+#me.on .say:not(.loud){color:#fff;font-weight:700}
+.tipb{display:flex;align-items:center;gap:6px;background:#ffffff1f;border-color:#ffffff59;color:#fff;padding:4px 13px 4px 10px;min-height:44px}
+
+.sheet{background:var(--paper);color:var(--ink);border-radius:12px;padding:14px;flex:none;box-shadow:0 0 0 1px #ffffff2b,0 14px 34px #000a;animation:rise .2s ease-out}
+.still .sheet{animation:none}
+@keyframes rise{from{transform:translateY(16px);opacity:0}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.note{font-size:15px;color:var(--mute);line-height:1.2;margin-top:5px}
+.note b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}
+.grid button{padding:5px 6px;display:flex;justify-content:space-between;align-items:center;gap:4px;padding-inline:9px}
+.grid i,.ks i{font:800 15px/1 var(--display);color:var(--mute)}
+[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--dark)}
+[aria-pressed=true] i{color:var(--red)!important}
+.bar{display:flex;gap:7px;margin-top:10px}
+.seg{flex:1;display:flex;background:var(--tint);border-radius:9px;padding:3px}
+.seg button{flex:1;border:0;background:none;min-height:42px;border-radius:7px;padding:4px 8px}
+.seg [aria-pressed=true]{background:#fff;color:var(--dark)}
+.reds{display:flex;align-items:center;gap:7px}
+.reds img{width:22px;height:22px}
+.reds[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--dark)}
+.acts{display:flex;gap:8px;margin-top:12px}
+.acts button{flex:1}
+.foot{position:sticky;bottom:0}
+.ks{display:grid;gap:7px;margin-top:10px}.ks button{display:flex;justify-content:space-between;align-items:center}
+.suits{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.suits button{display:grid;justify-items:center;gap:4px;padding:9px 4px}
+.suits img{width:38px;height:38px}
+.suits small{font-size:13px;font-weight:500;color:var(--mute);line-height:1.1}
+.items{display:grid;grid-template-columns:1fr auto;margin:9px 0 0}
+.items{align-items:stretch}.items>*{display:flow-root;align-content:center;padding:5px 0;border-top:1px solid var(--rule)}
+.items b{text-align:right;font-variant-numeric:tabular-nums;padding-left:12px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px;text-align:center;background:var(--tint);border-radius:9px;padding:8px 0 7px}
+.sum div{font-size:15px;line-height:1.15}.sum div+div{border-left:1px solid var(--rule)}
+.sum b{display:block;font:800 25px/1.15 var(--display)}
+.minis{display:flex;gap:4px;justify-content:flex-end}.minis .card{width:31px;border-radius:3px;box-shadow:0 1px 3px #0005}
+.big{font:800 31px/1 var(--display)}.neg{color:var(--hot)}
+
+dialog{border:0;padding:0;width:min(100%,560px);max-width:none;max-height:none;height:100%;margin:0 auto;background:var(--paper);color:var(--ink)}
+dialog[open]{animation:rise .2s ease-out}
+dialog::backdrop{background:#0a1230cc}
+dialog .in{height:100%;overflow-y:auto;padding:0 18px calc(24px + env(safe-area-inset-bottom,0px));user-select:text;-webkit-user-select:text}
+dialog .top{position:sticky;top:0;background:var(--paper);padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;z-index:1}
+dialog button:focus-visible{outline-color:var(--ink);box-shadow:none}
+dialog ul{padding-left:19px;margin:6px 0}dialog li{margin:5px 0}dialog li::marker{color:var(--hot)}
+table{border-collapse:collapse;width:100%;font-size:16px}
+td,th{text-align:left;padding:8px 6px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:15px;color:var(--mute)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;padding:8px 0 8px 10px;white-space:nowrap}
+td.n{font-weight:700}
+.set{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:12px 0;font-weight:500;font-size:17px;line-height:1.25}
+.set::after{content:"";flex:none;width:50px;height:30px;border-radius:15px;background:radial-gradient(circle at 15px 50%,#fff 0 11px,transparent 12px) #5a6896;transition:background-color .15s}
+.set[aria-checked=true]::after{background:radial-gradient(circle at 35px 50%,#fff 0 11px,transparent 12px) var(--red)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center;margin-top:12px}
+.trio .card{margin-top:6px}.trio .w{font-weight:800}.trio .w .card{box-shadow:0 0 0 3px #fff}
+
+@media(max-height:730px){header button{min-height:44px}.backs{display:none}.face{width:50px;height:50px}.opp{grid-template-columns:50px minmax(0,1fr)}.opp.r{grid-template-columns:minmax(0,1fr) 50px}.sheet{padding:10px 12px}.bar,.acts,.ks,.suits{margin-top:7px}.table .c{width:72px}#me{margin-bottom:5px}main{padding:6px 0}#con{padding-top:6px}}
+@media(max-height:640px){.sheet{padding:7px 10px 8px}.sheet h2{font-size:20px}.sheet .val{padding-block:4px 3px}.bar,.acts{margin-top:5px}main{padding:4px 0}#opps{padding-top:0}#hand .card{max-width:60px}button{min-height:42px}.grid{gap:5px;margin-top:6px}.seg button{min-height:38px}#me{min-height:42px}.tipb{min-height:40px}header h1{font-size:23px}}
+@media(orientation:landscape) and (max-height:520px){#app{max-width:none;display:grid;grid-template:"h m" auto "o m" auto "c m" auto "e m" 1fr "k k" auto/minmax(0,1fr) minmax(0,1fr);column-gap:14px}header{grid-area:h}#opps{grid-area:o}#con{grid-area:c}#mid{grid-area:m}#me{grid-area:e;align-self:end}#hand{grid-area:k;--n:12!important;flex-wrap:nowrap}#hand .card{max-width:50px}.face{display:none}.opp,.opp.r{grid-template-columns:1fr}.openhand{gap:2px;margin-top:3px}#con{padding-top:3px}#cloth{top:50%;left:75%;width:70%}}
+@media(max-height:730px){#mid:has(#eNext)~#hand{display:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app">
+<svg id="cloth" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+<header><h1>Ulti</h1><button id="bTrick"><svg viewBox="0 0 24 24"><rect x="9" y="4" width="11" height="16" rx="2"/><path d="M6 6.500 4.800 7A2 2 0 0 0 3.800 9.600L7 18"/></svg>Előző ütés</button><button id="bScore"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20V14"/></svg>Pontok</button><button id="bRules"><svg viewBox="0 0 24 24"><path d="M12 6.500C10 4.800 7 4.300 3.500 4.500V18.500C7 18.300 10 18.800 12 20.500 14 18.800 17 18.300 20.500 18.500V4.500C17 4.300 14 4.800 12 6.500ZM12 6.500V20.500"/></svg>Szabályok</button></header>
+<section id="opps" aria-label="Ellenfelek"></section>
+<div id="con" aria-live="polite"></div>
+<main id="mid"></main>
+<div id="me"></div>
+<section id="hand" aria-label="A lapjaid"></section>
+</div>
+<dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+<script id="engine">
+/* Ulti: szabályok és gépi játékos. Lap = szín*8 + rang.
+   Színek: 0 piros, 1 zöld, 2 makk, 3 tök. Rangok: 0 VII, 1 VIII, 2 IX, 3 X, 4 alsó, 5 felső, 6 király, 7 ász.
+   Ülések: 0 a játékos, 1 a jobb oldali gép (ő következik), 2 a bal oldali gép. */
+const Ulti = (() => {
+  const SUITS = ['piros', 'zöld', 'makk', 'tök'];
+  const RANKS = ['VII', 'VIII', 'IX', 'X', 'Alsó', 'Felső', 'Király', 'Ász'];
+
+  /* ---------- Licitek ---------- */
+  // P parti, 4 40-100, 2 20-100, U ulti, A négy ász, D durchmars, O terített durchmars, R piros
+  // B0 betli, B1 rebetli, B2 terített betli; N0 színtelen durchmars, N1 redurchmars, N2 terített színtelen
+  const LADDER = [
+    'P', 'PR', '4', 'A', 'U', 'B0', 'D N0', '4A', '4U', '4R 2', 'UA', 'AR', 'UR', '4D UD', 'B1',
+    '4UA', '2A', '2U', 'N1 DR O', '4UD', '2D', '2UA', '4AR 4UR 4O UO', '2R', 'UAR', '2UD', '4UO',
+    '4DR UDR 2O', 'B2', '4UAR', '2UO', '2AR', '2UR', 'OR N2', '4UDR', '2DR', '2UAR', '4OR UOR',
+    '2UDR', '4UOR', '2OR', '2UOR'];
+  const RANK = {};
+  LADDER.forEach((row, i) => row.split(' ').forEach(c => { RANK[c] = i + 1; }));
+  const TOP = LADDER.length;
+
+  const cache = {};
+  function bid(code) {
+    if (cache[code]) return cache[code];
+    const nt = code[0] === 'B' || code[0] === 'N', has = x => !nt && code.includes(x), red = has('R'), m = red ? 2 : 1;
+    const b = { code, nt, red, m, rank: RANK[code], h: has('4') ? 40 : has('2') ? 20 : 0, u: has('U'), a: has('A'),
+      d: has('D') || has('O') || code[0] === 'N', open: has('O') || (nt && code[1] === '2'), b: code[0] === 'B', comps: [] };
+    if (nt) b.comps.push(b.b ? { id: 'b', name: 'betli', v: [5, 10, 20][code[1]] } : { id: 'd', name: 'durchmars', v: [6, 12, 24][code[1]] });
+    else {
+      if (!b.h && !b.d) b.comps.push({ id: 'p', name: 'parti', v: m });
+      if (b.h) b.comps.push({ id: 'h', name: b.h + '-100', v: (b.h === 40 ? 4 : 8) * m });
+      if (b.u) b.comps.push({ id: 'u', name: 'ulti', v: 4 * m });
+      if (b.a) b.comps.push({ id: 'a', name: 'négy ász', v: 4 * m });
+      if (b.d) b.comps.push({ id: 'd', name: 'durchmars', v: (b.open ? 12 : 6) * m });
+    }
+    b.value = b.comps.reduce((s, c) => s + c.v, 0);
+    let n;
+    if (b.b) n = ['betli', 'rebetli', 'terített betli'][code[1]];
+    else if (nt) n = ['színtelen durchmars', 'redurchmars', 'terített színtelen durchmars'][code[1]];
+    else {
+      const w = [];
+      if (red) w.push('piros');
+      if (code[0] === 'P') w.push('passz');
+      if (b.h) w.push(b.h + '-100');
+      if (b.u) w.push('ulti');
+      if (b.a) w.push('négy ász');
+      if (b.d) w.push(b.open ? 'terített durchmars' : 'durchmars');
+      n = w.join(' ');
+    }
+    b.name = n[0].toUpperCase() + n.slice(1);
+    return cache[code] = b;
+  }
+
+  /* ---------- Lapok ereje ---------- */
+  const TPOW = [0, 1, 2, 6, 3, 4, 5, 7], TINV = [0, 1, 2, 4, 5, 6, 3, 7];
+  const toP = (c, nt) => nt ? c : (c & 24) | TPOW[c & 7];
+  const fromP = (p, nt) => nt ? p : (p & 24) | TINV[p & 7];
+  const SM = [0xFF, 0xFF00, 0xFF0000, 0xFF000000 | 0];
+  const ABOVE = [];
+  for (let p = 0; p < 32; p++) { let x = 0; for (let q = p + 1; q < ((p >> 3) + 1) * 8; q++) x |= 1 << q; ABOVE.push(x); }
+  const count = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return Math.imul((x + (x >>> 4)) & 0x0F0F0F0F, 0x01010101) >>> 24; };
+  const low = x => 31 - Math.clz32(x & -x);
+  const high = x => 31 - Math.clz32(x);
+  const next = s => s === 2 ? 0 : s + 1;
+
+  // Szabályos lapok maszkja: színre színt, felülütés, ha nincs szín, adu.
+  function legalMask(H, led, best, trump, keep7) {
+    let m;
+    if (led < 0) m = H;
+    else {
+      const s = H & SM[led];
+      if (s) { m = (best >> 3) === led ? (s & ABOVE[best]) || s : s; }
+      else {
+        const t = trump >= 0 ? H & SM[trump] : 0;
+        m = t ? ((best >> 3) === trump ? (t & ABOVE[best]) || t : t) : H;
+      }
+    }
+    return keep7 ? (m & ~(1 << (trump * 8))) || m : m;
+  }
+  const beats = (c, best, trump) => (c >> 3) === (best >> 3) ? c > best : (c >> 3) === trump;
+
+  /* ---------- Elszámolás ---------- */
+  // f: ptsS, ptsD, trS a felvevő ütései, n lejátszott ütések, ac[3] ászok, sev ki tette az utolsó ütésbe az adu hetest, sevWon, hOK
+  function compOK(id, f) {
+    switch (id) {
+      case 'p': return f.ptsS > f.ptsD;
+      case 'h': return f.hOK && f.ptsS >= 100;
+      case 'u': return f.sev === f.solo && f.sevWon;
+      case 'a': return f.ac[f.solo] === 4;
+      case 'd': return f.trS === f.n;
+      default: return f.trS === 0;
+    }
+  }
+  // Egy védő fizetsége a felvevőnek. k: elem -> szorzó. Ha van out, tételesen is kiírja.
+  function pay(b, f, k, out) {
+    let sum = 0;
+    const add = (name, v, mul) => { sum += v * mul; if (out) out.push({ name, v: v * mul, mul }); };
+    let silentK = 1, dur = 0, side = 0;
+    if (!b.nt && !b.d) {
+      dur = f.trS === 10 ? 1 : f.trS === 0 && f.n === 10 ? -1 : 0;
+      side = f.ptsS >= 100 ? 1 : f.ptsD >= 100 ? -1 : 0;
+      silentK = k[b.h ? 'h' : 'p'];
+    }
+    for (const c of b.comps) {
+      const ok = compOK(c.id, f), mul = k[c.id];
+      if (c.id === 'p') {
+        if (dur) add('csendes durchmars', dur * 3 * b.m, mul);
+        else if (side) add('csendes száz', side * 2 * b.m, mul);
+        else add('parti', (ok ? 1 : -1) * c.v, mul);
+      } else {
+        add(c.name, ok ? c.v : -c.v, mul);
+        if (c.id === 'u' && !ok) add('bukott ulti büntetése', -4 * b.m, 1);
+      }
+    }
+    if (!b.nt && !b.d) {
+      if (b.h && dur) add('csendes durchmars', dur * 3 * b.m, silentK);
+      if (!b.u && f.sev >= 0) {
+        const s = f.sev === f.solo ? 1 : -1;
+        if (f.sevWon) add('csendes ulti', s * 2 * b.m, silentK); else add('bukott csendes ulti', -s * 4 * b.m, silentK);
+      }
+      if (!b.a && !dur) {
+        if (f.ac[f.solo] === 4) add('csendes négy ász', 2 * b.m, silentK);
+        else if (f.ac[0] === 4 || f.ac[1] === 4 || f.ac[2] === 4) add('csendes négy ász', -2 * b.m, silentK);
+      }
+    }
+    return sum;
+  }
+
+  /* ---------- Játékmenet ---------- */
+  const marriagesOn = b => !b.nt && !b.h && !b.d;
+  const pairs = (hand, trump) => { const r = { n20: 0, n40: 0 }; for (let s = 0; s < 4; s++) if (hand.includes(s * 8 + 5) && hand.includes(s * 8 + 6)) s === trump ? r.n40++ : r.n20++; return r; };
+
+  function deal(prev, opt, rnd = Math.random) {
+    const d = [...Array(32).keys()];
+    for (let i = 31; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    const first = prev ? next(prev.first) : Math.floor(rnd() * 3), hands = [[], [], []];
+    for (let s = 0; s < 3; s++) hands[s] = d.splice(0, s === first ? 12 : 10);
+    return { v: 1, plain: !!(opt && opt.plain), first, hands, talon: [], phase: 'bid', turn: first, bid: null, solo: -1, passes: 0,
+      drops: [], log: [], trump: -1, trick: [], tricks: [], marr: [null, null, null], no: [0, 0, 0], k: null, scores: prev ? prev.scores.slice() : [0, 0, 0],
+      round: prev ? prev.round + 1 : 1, result: null };
+  }
+  const curRank = S => S.bid ? bid(S.bid).rank : 0;
+  const canBid = (S, code) => !!RANK[code] && RANK[code] > curRank(S) && (code !== 'P' || S.plain);
+
+  function legal(S, seat) {
+    const b = bid(S.bid), H = S.hands[seat].reduce((m, c) => m | 1 << toP(c, b.nt), 0);
+    const [led, best] = trickInfo(S);
+    const m = legalMask(H, led, best, S.trump, b.u && seat === S.solo);
+    return S.hands[seat].filter(c => m & 1 << toP(c, b.nt));
+  }
+  function trickInfo(S) {
+    const nt = bid(S.bid).nt; let led = -1, best = -1, who = -1;
+    for (const { seat, card } of S.trick) { const p = toP(card, nt); if (led < 0) { led = p >> 3; best = p; who = seat; } else if (beats(p, best, S.trump)) { best = p; who = seat; } }
+    return [led, best, who];
+  }
+  function startPlay(S) {
+    S.phase = 'play'; S.turn = S.solo; const b = bid(S.bid);
+    S.hTrue = b.h ? (b.h === 40 ? pairs(S.hands[S.solo], S.trump).n40 : pairs(S.hands[S.solo], S.trump).n20) > 0 : false;
+    // Aduban a kontra közös, színtelenben védőnként külön él.
+    S.k = b.nt ? [1, 2].map(i => ({ id: b.comps[0].id, def: (S.solo + i) % 3, lv: 0, done: false })) : b.comps.map(c => ({ id: c.id, def: -1, lv: 0, done: false }));
+  }
+  function afterAuction(S) {
+    const b = bid(S.bid); S.solo = S.holder;
+    if (b.nt) startPlay(S); else if (b.red) { S.trump = 0; startPlay(S); } else { S.phase = 'trump'; S.turn = S.solo; }
+  }
+  const kEligible = (S, seat) => S.k.map((x, i) => i).filter(i => { const x = S.k[i]; return !x.done && x.lv < 6 && (seat === S.solo ? x.lv % 2 === 1 : x.lv % 2 === 0 && (x.def < 0 || x.def === seat)); });
+
+  function facts(S) {
+    const b = bid(S.bid), f = { solo: S.solo, ptsS: 0, ptsD: 0, trS: 0, n: S.tricks.length, ac: [0, 0, 0], sev: -1, sevWon: false, hOK: S.hTrue };
+    for (const t of S.tricks) {
+      if (t.win === S.solo) f.trS++;
+      for (const { card } of t.cards) { const r = card & 7; if (r === 7) f.ac[t.win]++; if (r === 3 || r === 7) t.win === S.solo ? f.ptsS += 10 : f.ptsD += 10; }
+    }
+    if (S.tricks.length === 10) {
+      const t = S.tricks[9]; t.win === S.solo ? f.ptsS += 10 : f.ptsD += 10;
+      const x = t.cards.find(c => c.card === S.trump * 8);
+      if (x) { f.sev = x.seat; f.sevWon = t.win === x.seat; }
+    }
+    if (!b.nt) f.ptsD += 10 * S.talon.filter(c => (c & 7) === 3 || (c & 7) === 7).length;
+    if (b.h && S.hTrue) f.ptsS += b.h;
+    S.marr.forEach((m, s) => { if (m) { const p = m.n20 * 20 + m.n40 * 40; s === S.solo ? f.ptsS += p : f.ptsD += p; } });
+    return f;
+  }
+  function kFor(S, def) { const k = {}; for (const x of S.k) if (x.def < 0 || x.def === def) k[x.id] = 2 ** x.lv; return k; }
+  function finish(S) {
+    const b = bid(S.bid), f = facts(S), defs = [1, 2].map(i => (S.solo + i) % 3), delta = [0, 0, 0], items = [];
+    const rows = defs.map(d => { const out = [], v = pay(b, f, kFor(S, d), out); delta[S.solo] += v; delta[d] -= v; return out; });
+    rows[0].forEach((r, i) => items.push({ name: r.name, per: [r.v, rows[1][i].v], mul: [r.mul, rows[1][i].mul] }));
+    S.result = { items, defs, delta, ptsS: f.ptsS, ptsD: f.ptsD, solo: S.solo, bid: S.bid, trump: S.trump, won: delta[S.solo] > 0 };
+    S.scores = S.scores.map((x, i) => x + delta[i]);
+    S.phase = 'end'; S.turn = -1;
+  }
+  // Egy lépés végrehajtása; új állapotot ad vissza, szabálytalan lépésre hibát dob.
+  function apply(S0, a) {
+    const S = JSON.parse(JSON.stringify(S0)), p = S.turn, bad = m => { throw new Error(m + ' ' + JSON.stringify(a)); };
+    if (S.phase === 'auction') {
+      if (a.t === 'pass') {
+        S.log.push({ seat: p, t: 'pass' }); S.passes++;
+        if (S.passes === 3) afterAuction(S); else S.turn = next(p);
+      } else if (a.t === 'take' && curRank(S) < TOP) {
+        S.log.push({ seat: p, t: 'take' }); S.drops[S.drops.length - 1].to = p;
+        S.picked = S.talon.slice(); S.hands[p].push(...S.talon); S.talon = []; S.phase = 'bid';
+      } else bad('auction');
+    } else if (S.phase === 'bid') {
+      if (a.t !== 'bid' || !canBid(S, a.code) || new Set(a.drop).size !== 2 || !a.drop.every(c => S.hands[p].includes(c))) bad('bid');
+      S.hands[p] = S.hands[p].filter(c => !a.drop.includes(c)); S.talon = a.drop.slice(); S.drops.push({ by: p, cards: a.drop.slice(), to: -1 });
+      S.bid = a.code; S.holder = p; S.passes = 0; S.picked = null; S.log.push({ seat: p, t: 'bid', code: a.code });
+      S.phase = 'auction'; S.turn = next(p);
+      if (curRank(S) === TOP) afterAuction(S);
+    } else if (S.phase === 'trump') {
+      if (a.t !== 'trump' || !(a.suit >= 1 && a.suit <= 3)) bad('trump');
+      S.trump = a.suit; startPlay(S);
+    } else if (S.phase === 'play') {
+      if (a.t !== 'play' || !legal(S, p).includes(a.card)) bad('play');
+      const b = bid(S.bid), c = toP(a.card, b.nt), [led, best] = trickInfo(S);
+      if (S.hands[p].length === 10 && marriagesOn(b)) S.marr[p] = pairs(S.hands[p], S.trump);
+      if (led >= 0) { // nyilvános következtetés: mi nem lehet nála
+        if ((c >> 3) !== led) { S.no[p] |= SM[led]; if (S.trump >= 0 && (c >> 3) !== S.trump) S.no[p] |= SM[S.trump]; }
+        if ((c >> 3) === (best >> 3) && c < best) S.no[p] |= ABOVE[best];
+      }
+      S.hands[p] = S.hands[p].filter(x => x !== a.card); S.trick.push({ seat: p, card: a.card });
+      if (S.trick.length < 3) S.turn = next(p);
+      else {
+        const win = trickInfo(S)[2]; S.tricks.push({ cards: S.trick, win }); S.trick = []; S.turn = win;
+        const dead = b.b ? win === S.solo : b.d && b.comps.length === 1 && win !== S.solo;
+        if (dead || S.tricks.length === 10) finish(S);
+        else if (S.tricks.length === 1) { S.phase = 'kontra'; S.lead = win; S.kq = [next(S.solo), next(next(S.solo))]; S.turn = S.kq[0]; S.kr = []; }
+      }
+    } else if (S.phase === 'kontra') {
+      const el = kEligible(S, p); if (a.t !== 'kontra' || !a.items.every(i => el.includes(i))) bad('kontra');
+      if (p === S.solo) el.forEach(i => { if (a.items.includes(i)) S.k[i].lv++; else S.k[i].done = true; });
+      else a.items.forEach(i => { S.k[i].lv++; });
+      if (a.items.length) S.log.push({ seat: p, t: 'kontra', items: a.items.map(i => [S.k[i].id, S.k[i].lv]) });
+      S.kq.shift();
+      // Ha egy oldal végzett, a másik felel; addig tart, amíg van mire.
+      for (let side = p === S.solo ? 1 : 0; ;) {
+        while (S.kq.length && !kEligible(S, S.kq[0]).length) S.kq.shift();
+        if (S.kq.length) { S.turn = S.kq[0]; break; }
+        if (!side) S.k.forEach(x => { if (x.lv % 2 === 0) x.done = true; });
+        if (S.k.every(x => x.done || x.lv >= 6)) { S.phase = 'play'; S.turn = S.lead; break; }
+        S.kq = side ? [next(S.solo), next(next(S.solo))] : [S.solo]; side = 1 - side;
+      }
+    } else bad('phase');
+    return S;
+  }
+  const exposed = S => S.bid && bid(S.bid).open && S.solo >= 0 && S.tricks.length > 0;
+  // Csak az, amit az adott játékos tudhat.
+  function view(S, seat) {
+    const V = JSON.parse(JSON.stringify(S)); V.me = seat; V.sizes = S.hands.map(h => h.length);
+    if (!exposed(S)) V.hands = S.hands.map((h, i) => i === seat ? h.slice() : null);
+    V.drops = S.drops.map(d => d.by === seat ? d : { by: d.by, to: d.to, cards: null });
+    const last = S.drops[S.drops.length - 1];
+    if (!(last && last.by === seat && S.talon.length)) V.talon = null;
+    if (S.turn !== seat) V.picked = null;
+    delete V.hTrue; if (seat === S.solo) V.hTrue = S.hTrue;
+    return V;
+  }
+
+  /* ---------- Szimuláció ---------- */
+  const h = new Int32Array(3), ac = new Int32Array(3);
+  let B, T, solo, K, base, pol, nodes, limit;   // az aktuális leosztás állandói
+  const F = { solo: 0, ptsS: 0, ptsD: 0, trS: 0, n: 0, ac, sev: -1, sevWon: false, hOK: true };
+  const isPt = c => (c & 7) >= 6;
+  function value(pS, pD, trS, n, sev, win) {
+    F.solo = solo; F.ptsS = pS + base.S; F.ptsD = pD + base.D; F.trS = trS; F.n = n; F.sev = sev; F.sevWon = sev >= 0 && win === sev; F.hOK = base.hOK;
+    return pay(B, F, K, null);
+  }
+  const hopeless = win => B.b ? win === solo : B.d && B.comps.length === 1 && win !== solo;
+
+  // Teljes mélységű keresés nyílt lapokkal: a felvevő maximalizál, a védők minimalizálnak.
+  function search(alpha, beta, seat, n, led, best, who, pts, aces, pS, pD, trS, done, sev) {
+    if (++nodes > limit) return 0;
+    const max = seat === solo, H = h[seat];
+    let m = legalMask(H, led, best, T, B.u && max), v = max ? -1e9 : 1e9;
+    const all = h[0] | h[1] | h[2];
+    let prev = -1;
+    while (m) {
+      const c = max || n === 0 ? high(m) : low(m); m &= ~(1 << c);
+      // Szomszédos, egyforma értékű lapok közül elég egyet nézni.
+      if (prev >= 0 && (prev >> 3) === (c >> 3) && (B.nt || (isPt(prev) === isPt(c) && (c & 7) !== 0 && (prev & 7) !== 0 && (!B.a || ((c & 7) !== 7 && (prev & 7) !== 7))))) {
+        const lo = Math.min(prev, c), hi = Math.max(prev, c), between = ABOVE[lo] & ~ABOVE[hi] & ~(1 << hi);
+        if (!(between & all & ~H) && !(best >= 0 && best > lo && best < hi)) { prev = c; continue; }
+      }
+      prev = c;
+      h[seat] = H & ~(1 << c);
+      let nl = led, nb = best, nw = who;
+      if (n === 0) { nl = c >> 3; nb = c; nw = seat; } else if (beats(c, best, T)) { nb = c; nw = seat; }
+      const np = pts + (!B.nt && isPt(c) ? 10 : 0), na = aces + ((c & 7) === 7 ? 1 : 0), ns = done === 9 && c === T * 8 ? seat : sev;
+      let r;
+      if (n < 2) r = search(alpha, beta, next(seat), n + 1, nl, nb, nw, np, na, pS, pD, trS, done, ns);
+      else {
+        const s = nw === solo, p = np + (done === 9 ? 10 : 0), a = s ? pS + p : pS, d = s ? pD : pD + p, t = trS + (s ? 1 : 0);
+        ac[nw] += na;
+        r = done === 9 || hopeless(nw) ? value(a, d, t, done + 1, ns, nw) : search(alpha, beta, nw, 0, -1, -1, -1, 0, 0, a, d, t, done + 1, -1);
+        ac[nw] -= na;
+      }
+      h[seat] = H;
+      if (nodes > limit) return 0;
+      if (max) { if (r > v) v = r; if (v > alpha) alpha = v; } else { if (r < v) v = r; if (v < beta) beta = v; }
+      if (alpha >= beta) break;
+    }
+    return v;
+  }
+
+  // Gyors, szabályokon alapuló lépésválasztás a próbajátszmákhoz.
+  function pick(seat, m, n, led, best, who, pts) {
+    if (!(m & (m - 1))) return low(m);
+    const me = seat === solo, H = h[seat], others = (h[0] | h[1] | h[2]) & ~H;
+    let bs = -1e9, bc = -1;
+    const oT = T >= 0 ? count(others & SM[T]) : 0, mT = T >= 0 ? count(H & SM[T]) : 0;
+    const soloDone = n > 0 && (n === 2 || (seat !== next(solo) && !me));
+    for (let x = m; x; x &= x - 1) {
+      const c = low(x), s = c >> 3, r = c & 7, len = count(H & SM[s]);
+      let v = Math.random() * 1.5;
+      if (B.b) {
+        if (n === 0) v += me ? -3 * count(others & SM[s] & ~ABOVE[c]) + (others & SM[s] & ABOVE[c] ? 0 : -20)
+          : -3 * r + ((h[solo] & SM[s]) ? 6 : -12) + (8 - len) * .5;
+        else if (me) v += beats(c, best, T) ? (n === 1 ? -20 - r : -20) : 2 * r + (s !== led ? 3 : 0) + (s !== led && !(H & SM[s] & ~(1 << c)) ? 3 : 0);
+        else v += s === led ? (soloDone ? r : -r) : r + (8 - len);
+      } else if (B.d) {
+        const master = !(others & SM[s] & ABOVE[c]);
+        if (me) v += n === 0 ? (master ? 20 : 0) + (s === T ? 8 : 0) + r + len : beats(c, best, T) ? 10 - r * .2 : -r;
+        else v += n === 0 ? r : s === led ? -r : -2 * r + (len > 2 ? 2 : 0);
+      } else {
+        const pt = isPt(c) ? 10 : 0, tr = s === T, master = !(others & SM[s] & ABOVE[c]), seven = tr && r === 0;
+        if (seven) v -= 14;
+        if (n === 0) {
+          if (me) {
+            if (tr) v += mT - (B.u ? 1 : 0) > oT && oT ? 13 + (master ? 5 : 0) - (master ? 0 : pt) : B.u ? -8 : -1 - pt * .5;
+            else if (master) v += 12 + pt * .3 - (h[next(seat)] & SM[s] && h[next(next(seat))] & SM[s] ? 0 : oT ? 7 : 0);
+            else v += 6 - pt - r * .4 + (len === 1 ? 2 : 0);
+          } else {
+            const sv = !(h[solo] & SM[s]);
+            if (tr) v += -4 - pt; else if (sv && h[solo] & SM[T]) v += (B.u ? 9 : 5) - pt; else if (master) v += 9; else v += 4 - pt - r * .3;
+          }
+        } else {
+          const wins = beats(c, best, T), partner = !me && who !== solo;
+          if (me) v += wins ? (n === 2 ? pt * .5 : -r * .2 + (master ? 3 : 0)) + (tr ? -r * .3 : 0) : -pt * 1.2 - r * .3;
+          else if (soloDone && (partner || wins)) v += pt - (tr ? 2 : 0);
+          else if (partner && !wins) v += !(h[solo] & SM[led] & ABOVE[best]) && (h[solo] & SM[led]) ? pt : -pt * .4 - r * .2;
+          else v += wins ? (master ? 4 : -pt * .7) - r * .2 : -pt * 1.2 - r * .3;
+          if (B.a && !me && r === 7 && !wins) v -= 15;
+        }
+      }
+      if (v > bs) { bs = v; bc = c; }
+    }
+    return bc;
+  }
+  const st = { seat: 0, n: 0, led: -1, best: -1, who: -1, pts: 0, aces: 0, pS: 0, pD: 0, trS: 0, done: 0, sev: -1 };
+  const ok = {}; // az utolsó próbajátszma teljesült elemei
+  function rollout(first) {
+    let { seat, n, led, best, who, pts, aces, pS, pD, trS, done, sev } = st, win = -1;
+    const a0 = ac[0], a1 = ac[1], a2 = ac[2], h0 = h[0], h1 = h[1], h2 = h[2];
+    while (done < 10) {
+      const c = first >= 0 ? first : pick(seat, legalMask(h[seat], led, best, T, B.u && seat === solo), n, led, best, who, pts); first = -1;
+      h[seat] &= ~(1 << c);
+      if (n === 0) { led = c >> 3; best = c; who = seat; } else if (beats(c, best, T)) { best = c; who = seat; }
+      if (!B.nt && isPt(c)) pts += 10; if ((c & 7) === 7) aces++;
+      if (done === 9 && c === T * 8) sev = seat;
+      if (n < 2) { n++; seat = next(seat); continue; }
+      win = who; ac[win] += aces; if (done === 9) pts += 10;
+      if (win === solo) { pS += pts; trS++; } else pD += pts;
+      done++; seat = win; n = 0; led = best = who = -1; pts = aces = 0;
+      if (hopeless(win)) break;
+    }
+    const v = value(pS, pD, trS, done, sev, win);
+    for (const c of B.comps) ok[c.id] = compOK(c.id, F);
+    ac[0] = a0; ac[1] = a1; ac[2] = a2; h[0] = h0; h[1] = h1; h[2] = h2;
+    return v;
+  }
+  // Aki bemondta, annak jobb a keze egy véletlen kéznél: ennyivel emeli a védő a becslését.
+  const PRIOR = { p: .15, h: .4, u: .55, a: .55, d: .4, b: .15 };
+  const ONES = { p: 1, h: 1, u: 1, a: 1, d: 1, b: 1 };
+
+  /* ---------- Licitálás ---------- */
+  // Mennyire jó egy 10 lapos kéz az adott bemondáshoz (a talonba tett két lappal).
+  function shape(mask, drop, b, t) {
+    let v = 0;
+    for (let s = 0; s < 4; s++) {
+      const H = mask & SM[s], n = count(H); let i = 0;
+      if (b.b) for (let x = H; x; x &= x - 1) { const r = low(x) & 7; v -= Math.max(0, r - 2 * i) ** 1.4 * (n === 1 ? .7 : 1); i++; }
+      else if (b.nt || b.d) {
+        let gap = 0; for (let r = 7; r >= 0; r--) if (H >> (s * 8 + r) & 1) v += s === t ? 4 - gap : gap ? -2 * gap : 4; else if (r > 7 - 3) gap++;
+      } else if (s === t) { v += n * 3; if (H >> (s * 8 + 7) & 1) v += 3; if (H >> (s * 8 + 6) & 1) v += 2; if (H >> (s * 8) & 1) v += 3; }
+      else {
+        const A = H >> (s * 8 + 7) & 1, X = H >> (s * 8 + 6) & 1;
+        if (A) v += b.a ? 8 : 4; if (X) v += A ? 3 : n > 1 ? 1 : -1; v -= n - A - X; if (!n) v += 2;
+        if (!b.h && (H >> (s * 8 + 4) & 3) === 3) v += 3;
+      }
+    }
+    if (!b.nt && !b.d) for (const c of drop) if (isPt(c)) v -= b.h ? 6 : 4;
+    return v;
+  }
+  function bestDrops(cards, b, t, k) {
+    const P = cards.map(c => toP(c, b.nt)); let all = 0; for (const p of P) all |= 1 << p;
+    const need = b.h === 40 ? 3 << (t * 8 + 4) : 0, res = [];
+    for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) {
+      const d = 1 << P[i] | 1 << P[j], m = all & ~d;
+      if (d & need || (b.u && d >> (t * 8) & 1) || (b.a && ((P[i] & 7) === 7 || (P[j] & 7) === 7))) continue;
+      if (b.h === 20) { let g = 0; for (let s = 0; s < 4; s++) if (s !== t && (m >> (s * 8 + 4) & 3) === 3) g = 1; if (!g) continue; }
+      res.push([shape(m, [P[i], P[j]], b, t), m, [cards[i], cards[j]]]);
+    }
+    res.sort((x, y) => y[0] - x[0]);
+    return res.slice(0, k);
+  }
+  function candidates(cards, minRank, plain) {
+    const out = [], n = [0, 0, 0, 0]; let aces = 0, tops = 0; const has = c => cards.includes(c);
+    for (const c of cards) { n[c >> 3]++; if ((c & 7) === 7) aces++; if ((c & 7) >= 6) tops++; }
+    const put = (code, t) => { if (RANK[code] > minRank) out.push([code, t]); };
+    const pair = s => has(s * 8 + 5) && has(s * 8 + 6);
+    for (let t = 0; t < 4; t++) {
+      const R = t ? '' : 'R', u = has(t * 8) && n[t] >= 4, h4 = pair(t), h2 = [0, 1, 2, 3].some(s => s !== t && pair(s)) && n[t] >= 4, a = aces >= 3;
+      if (!t || (plain && n[t] >= 4)) put('P' + R, t);
+      if (u) put('U' + R, t);
+      if (a && n[t] >= 3) { put('A' + R, t); if (u) put('UA' + R, t); }
+      for (const [q, x] of [[h4 && n[t] >= 3, '4'], [h2, '2']]) if (q) { put(x + R, t); if (u) put(x + 'U' + R, t); if (a) put(x + 'A' + R, t); if (a && u) put(x + 'UA' + R, t); }
+      if (n[t] >= 5 && has(t * 8 + 7) && (tops >= 4 || n[t] >= 7)) { put('D' + R, t); put('O' + R, t); if (h4) put('4D' + R, t); if (h2) put('2D' + R, t); if (u) put('UD' + R, t); }
+    }
+    for (const x of ['B0', 'B1', 'B2']) put(x, -1);
+    if (tops >= 5) for (const x of ['N0', 'N1', 'N2']) put(x, -1);
+    return out;
+  }
+  function setBid(b, t, s, k) { B = b; T = t; solo = s; K = k || ONES; }
+  function bidEV(cards, m, drop, b, t, seat, worlds) {
+    setBid(b, t, seat);
+    const rest = []; for (let c = 0; c < 32; c++) if (!cards.includes(c)) rest.push(toP(c, b.nt));
+    const o1 = next(seat), o2 = next(o1); let sum = 0;
+    st.seat = seat; st.n = 0; st.led = st.best = st.who = st.sev = -1; st.pts = st.aces = st.pS = st.pD = st.trS = st.done = 0; ac.fill(0);
+    let tp = 0; if (!b.nt) for (const c of drop) if (isPt(toP(c, false))) tp += 10;
+    for (let w = 0; w < worlds; w++) {
+      for (let i = 19; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
+      let a = 0, c = 0; for (let i = 0; i < 10; i++) { a |= 1 << rest[i]; c |= 1 << rest[i + 10]; }
+      h[seat] = m; h[o1] = a; h[o2] = c;
+      base = { S: b.h, D: tp, hOK: true };
+      if (marriagesOn(b)) for (let s = 0; s < 4; s++) { const q = s === t ? 40 : 20; for (let i = 0; i < 3; i++) if ((h[i] >> (s * 8 + 4) & 3) === 3) i === seat ? base.S += q : base.D += q; }
+      sum += rollout(-1);
+    }
+    return sum / worlds;
+  }
+  // Levonás a próbajátszma derűlátása és a kontra kockázata miatt.
+  const RISK = { b: [.4, .4, .8], d: .4, u: .35, h: .45, a: .4, p: .8 };
+  function risk(b) { let r = 0; for (const c of b.comps) r += c.v * (c.id === 'b' ? RISK.b[b.code[1]] : c.id === 'd' && b.open ? .5 : RISK[c.id]); return r; }
+  function bestBid(cards, minRank, seat, plain, worlds) {
+    let best = null; const seen = {};
+    const list = candidates(cards, minRank, plain);
+    if (!list.length) { // muszáj valamit mondani
+      for (const code of Object.keys(RANK).sort((x, y) => RANK[x] - RANK[y])) if (RANK[code] > minRank && (code !== 'P' || plain)) { const b = bid(code); list.push([code, b.nt ? -1 : b.red ? 0 : 1]); if (list.length > 5) break; }
+    }
+    for (const [code, t] of list) {
+      const b = bid(code);
+      let ds = bestDrops(cards, b, t, 2); if (!ds.length) ds = [[0, cards.slice(2).reduce((m, c) => m | 1 << toP(c, b.nt), 0), cards.slice(0, 2)]];
+      for (const [, m, drop] of ds) {
+        const key = b.nt ? code[0] + drop : '';
+        const raw = key && seen[key] !== undefined ? seen[key] * b.value : bidEV(cards, m, drop, b, t, seat, worlds);
+        if (key) seen[key] = raw / b.value;
+        const ev = raw - risk(b);
+        if (!best || ev > best.ev) best = { ev, raw, code, t, drop };
+      }
+    }
+    return best;
+  }
+
+  /* ---------- Rejtett lapok kiosztása ---------- */
+  function sampler(V) {
+    const b = bid(V.bid), nt = b.nt, me = V.me, S = V.solo, P = c => toP(c, nt), played = [0, 0, 0]; let seen = 0;
+    for (const x of [...V.tricks.flatMap(t => t.cards), ...V.trick]) { played[x.seat] |= 1 << P(x.card); seen |= 1 << P(x.card); }
+    let mine = 0; for (const c of V.hands[me]) mine |= 1 << P(c); seen |= mine;
+    const tal = V.talon ? V.talon.map(P) : null; if (tal) for (const c of tal) seen |= 1 << c;
+    if (V.hands.every(Boolean)) { // terített
+      const H = V.hands.map(x => x.reduce((m, c) => m | 1 << P(c), 0)); let all = seen | H[0] | H[1] | H[2];
+      return () => ({ H, tal: ~all });
+    }
+    const slots = []; for (let i = 0; i < 3; i++) if (i !== me) slots.push({ id: i, n: V.sizes[i], no: V.no[i] });
+    if (!tal) slots.push({ id: 3, n: 2, no: 0 });
+    // Amit én tettem le és a felvevő vett fel, az nem lehet a társamnál.
+    let notPartner = 0;
+    for (let i = V.drops.length - 1; i >= 0; i--) { const d = V.drops[i]; if (d.by === me && d.cards) { if (V.drops.slice(i).every(x => x.to === S || x.to === -1) && me !== S) for (const c of d.cards) notPartner |= 1 << P(c); break; } }
+    const cards = []; for (let c = 0; c < 32; c++) if (!(seen >>> c & 1)) cards.push(c);
+    const pairSuit = (seat, s) => { const q = 3 << (s * 8 + 4), left = q & ~played[seat]; return left & seen || left & V.no[seat] ? -1 : left; };
+    const one = () => {
+      const own = [0, 0, 0, 0], cap = [0, 0, 0, 0]; for (const s of slots) cap[s.id] = s.n;
+      let fixed = 0; const force = (seat, m) => { m &= ~fixed; const k = count(m); if (k > cap[seat]) return; own[seat] |= m; cap[seat] -= k; fixed |= m; };
+      const forcePairs = (seat, n) => { const o = [0, 1, 2, 3].filter(s => s !== V.trump).sort(() => Math.random() - .5); for (const s of o) { if (!n) break; const q = pairSuit(seat, s); if (q !== -1 && !(q & fixed)) { force(seat, q); n--; } } };
+      if (me !== S && !nt) {
+        if (b.h === 40) { const q = pairSuit(S, V.trump); if (q !== -1) force(S, q); }
+        if (b.u && !(seen >>> (V.trump * 8) & 1)) force(S, 1 << (V.trump * 8));
+        if (b.h === 20) forcePairs(S, 1);
+      }
+      for (let i = 0; i < 3; i++) if (i !== me && V.marr[i]) { if (V.marr[i].n40) { const q = pairSuit(i, V.trump); if (q !== -1) force(i, q); } forcePairs(i, V.marr[i].n20); }
+      const list = [];
+      for (const c of cards) if (!(fixed >>> c & 1)) {
+        const w = slots.filter(s => !(s.no >>> c & 1) && !(s.id < 3 && s.id !== S && notPartner >>> c & 1)); list.push([c, w, w.length + Math.random()]);
+      }
+      list.sort((x, y) => x[2] - y[2]); let bad = 0;
+      for (const [c, w] of list) {
+        let tot = 0; for (const s of w) tot += cap[s.id] * (s.id === 3 && isPt(c) ? .3 : 1);
+        let id = -1;
+        if (tot > 0) { let r = Math.random() * tot; for (const s of w) { const q = cap[s.id] * (s.id === 3 && isPt(c) ? .3 : 1); if (q > 0) id = s.id; r -= q; if (r < 0 && q > 0) break; } }
+        else { bad++; for (const s of slots) if (cap[s.id] > 0) id = s.id; }
+        own[id] |= 1 << c; cap[id]--;
+      }
+      for (let i = 0; i < 3; i++) if (i !== me && V.marr[i]) for (let s = 0; s < 4; s++) { // be nem mondott pár
+        const q = 3 << (s * 8 + 4), full = own[i] | played[i];
+        if ((full & q) === q && !(s === V.trump ? V.marr[i].n40 : V.marr[i].n20)) bad += .5;
+      }
+      return { own, bad };
+    };
+    return () => {
+      let best = null, bs = -1e9;
+      const tries = me === S ? 2 : V.tricks.length < 2 ? 12 : 5;
+      for (let i = 0; i < tries || (best.bad >= 1 && i < 20); i++) {
+        const w = one(), v = -100 * w.bad + (me === S ? 0 : shape(w.own[S] | played[S], [], b, V.trump));
+        if (v > bs) { bs = v; best = w; }
+      }
+      const H = best.own.slice(0, 3); H[me] = mine;
+      return { H, tal: tal ? tal.reduce((m, c) => m | 1 << c, 0) : best.own[3] };
+    };
+  }
+  function setup(V) { // a szimuláció állapota a látott játszmából
+    const b = bid(V.bid), k = {};
+    for (const x of V.k) k[x.id] = Math.max(k[x.id] || 1, 2 ** x.lv);
+    setBid(b, V.trump, V.solo, k); ac.fill(0);
+    st.pS = st.pD = st.trS = st.pts = st.aces = 0; st.sev = -1; st.done = V.tricks.length;
+    for (const t of V.tricks) { let p = 0; for (const { card } of t.cards) { const r = card & 7; if (r === 7) ac[t.win]++; if (!b.nt && (r === 3 || r === 7)) p += 10; } if (t.win === solo) { st.pS += p; st.trS++; } else st.pD += p; }
+    const [led, best, who] = trickInfo(V); st.led = led; st.best = best; st.who = who; st.n = V.trick.length; st.seat = V.phase === 'kontra' ? V.lead : V.turn;
+    for (const { card, seat } of V.trick) { const r = card & 7; if (r === 7) st.aces++; if (!b.nt && (r === 3 || r === 7)) st.pts += 10; if (st.done === 9 && card === T * 8) st.sev = seat; }
+    let mS = 0, mD = 0; V.marr.forEach((m, s) => { if (m) { const p = m.n20 * 20 + m.n40 * 40; s === solo ? mS += p : mD += p; } });
+    const hOK = !b.h || V.me !== solo || V.hTrue;
+    return w => { h[0] = w.H[0]; h[1] = w.H[1]; h[2] = w.H[2]; let d = 0; if (!b.nt) for (let s = 0; s < 4; s++) d += 10 * count(w.tal & 0xC0 << (s * 8)); base = { S: mS + (hOK ? b.h : 0), D: mD + d, hOK }; };
+  }
+  const solve = first => { // első lap rögzítve
+    const { seat, n, led, best, who, pts, aces, pS, pD, trS, done, sev } = st, H = h[seat], c = first;
+    h[seat] = H & ~(1 << c);
+    let nl = led, nb = best, nw = who, r; if (n === 0) { nl = c >> 3; nb = c; nw = seat; } else if (beats(c, best, T)) { nb = c; nw = seat; }
+    const np = pts + (!B.nt && isPt(c) ? 10 : 0), na = aces + ((c & 7) === 7 ? 1 : 0), ns = done === 9 && c === T * 8 ? seat : sev;
+    if (n < 2) r = search(-1e9, 1e9, next(seat), n + 1, nl, nb, nw, np, na, pS, pD, trS, done, ns);
+    else {
+      const s = nw === solo, p = np + (done === 9 ? 10 : 0), a = s ? pS + p : pS, d = s ? pD : pD + p, t = trS + (s ? 1 : 0); ac[nw] += na;
+      r = done === 9 || hopeless(nw) ? value(a, d, t, done + 1, ns, nw) : search(-1e9, 1e9, nw, 0, -1, -1, -1, 0, 0, a, d, t, done + 1, -1); ac[nw] -= na;
+    }
+    h[seat] = H; return r;
+  };
+
+  /* ---------- Döntés ---------- */
+  function decide(V, ms = 350) {
+    const me = V.me, now = () => Date.now(), t0 = now();
+    if (V.phase === 'bid') { const x = bestBid(V.hands[me], curRank(V), me, V.plain, 250); return { t: 'bid', code: x.code, drop: x.drop, raw: x.raw }; }
+    if (V.phase === 'auction') {
+      const cur = curRank(V); if (cur >= TOP) return { t: 'pass' };
+      const mine = V.holder === me, b = bid(V.bid), hand = V.hands[me], own = V.talon || (mine ? V.drops[V.drops.length - 1].cards : null);
+      let stay;
+      if (mine) { const x = bestSame(hand, own, b, me); stay = x - risk(b); } else stay = -.12 * b.value;
+      const rest = []; for (let c = 0; c < 32; c++) if (!hand.includes(c)) rest.push(c);
+      let sum = 0, n = 0; const max = own ? 1 : 24;
+      while (n < max && (n < 4 || now() - t0 < ms * 2)) {
+        let two = own;
+        if (!two) { two = []; while (two.length < 2) { const c = rest[Math.floor(Math.random() * rest.length)], r = c & 7; if (!two.includes(c) && (r !== 7 && r !== 3 || Math.random() < .35)) two.push(c); } }
+        sum += bestBid([...hand, ...two], cur, me, V.plain, own ? 200 : 40).ev; n++;
+      }
+      const ev = sum / n;
+      return { t: ev > stay + (mine ? .8 : 1.3) ? 'take' : 'pass' };
+    }
+    if (V.phase === 'trump') {
+      const b = bid(V.bid), all = [...V.hands[me], ...V.talon]; let bs = -1e9, s = 1;
+      const m = V.hands[me].reduce((x, c) => x | 1 << toP(c, false), 0);
+      for (let t = 1; t < 4; t++) {
+        const p = pairs(V.hands[me], t); let v = bidEV(all, m, V.talon, b, t, me, 80);
+        if (b.h === 40 && !p.n40 || b.h === 20 && !p.n20) v -= 100;
+        if (v > bs) { bs = v; s = t; }
+      }
+      return { t: 'trump', suit: s };
+    }
+    if (V.phase === 'kontra') {
+      const el = kEligible(V, me), draw = sampler(V), load = setup(V), c = {}; let n = 0;
+      while (n < 150 && (n < 30 || now() - t0 < ms)) { load(draw()); rollout(-1); n++; for (const x of B.comps) if (ok[x.id]) c[x.id] = (c[x.id] || 0) + 1; }
+      return { t: 'kontra', items: el.filter(i => { const x = V.k[i], q = (c[x.id] || 0) / n, p = me === V.solo ? q - (x.id === 'b' ? .06 : 0) : q + (1 - q) * PRIOR[x.id] * (x.lv ? .5 : 1); return me === V.solo ? p > [0, .86, 0, .97, 0, .995][x.lv] : p < [.42, 0, .12, 0, .03][x.lv]; }), p: el.map(i => [V.k[i].id, (c[V.k[i].id] || 0) / n]) };
+    }
+    const cards = legal(V, me); if (cards.length === 1) return { t: 'play', card: cards[0] };
+    const draw = sampler(V), load = setup(V), nt = B.nt, ps = cards.map(c => toP(c, nt)), sum = ps.map(() => 0), left = 10 - V.tricks.length, sign = me === solo ? 1 : -1;
+    const open = V.hands.every(Boolean); let exact = left <= (B.b || B.d ? 8 : 6), n = 0;
+    while (n < (open && exact ? 1 : 400) && (n < 3 || now() - t0 < ms)) {
+      load(draw()); const v = [];
+      if (exact) { limit = open ? 4e6 : 250000; nodes = 0; for (const p of ps) { v.push(solve(p)); if (nodes > limit) break; } if (nodes > limit) { v.length = 0; if (open || left > 5) exact = false; } }
+      if (!v.length) for (const p of ps) v.push((rollout(p) + rollout(p)) / 2);
+      v.forEach((x, i) => { sum[i] += x; }); n++;
+    }
+    // Egyenlőségnél az olcsóbb lap menjen.
+    let bi = 0, bs = -1e9; ps.forEach((p, i) => { const s = sign * sum[i] / n - (p & 7) * .004 - (T >= 0 && p >> 3 === T ? .02 : 0); if (s > bs) { bs = s; bi = i; } });
+    return { t: 'play', card: cards[bi] };
+  }
+  function bestSame(hand, own, b, me) {
+    const m = hand.reduce((x, c) => x | 1 << toP(c, b.nt), 0), all = [...hand, ...own]; let r = -1e9;
+    for (const t of b.nt ? [-1] : b.red ? [0] : [1, 2, 3]) {
+      if (b.h) { const p = pairs(hand, t); if (b.h === 40 ? !p.n40 : !p.n20) continue; }
+      r = Math.max(r, bidEV(all, m, own, b, t, me, 60));
+    }
+    return r === -1e9 ? -b.value : r;
+  }
+  return { SUITS, RANKS, LADDER, RANK, TOP, bid, deal, apply, view, decide, legal, canBid, curRank, kEligible, exposed, pairs, pay, facts, toP, fromP, marriagesOn };
+})();
+if (typeof module !== 'undefined') module.exports = Ulti;
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), U = Ulti, KEY = 'ulti.v1';
+const NAMES = ['Te', 'Bözsi', 'Feri'], KN = ['', 'kontra', 'rekontra', 'szubkontra', 'mordkontra', 'hirschkontra', 'Fedák Sári'];
+const CN = { p: 'parti', h: 'száz', u: 'ulti', a: 'négy ász', d: 'durchmars', b: 'betli' };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const suit = (s, a = '') => `<img src="lapok/s${s}.webp" alt="" ${a}>`;
+const signed = n => n > 0 ? '+' + n : n < 0 ? '\u2212' + -n : '0';
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+/* ---------- Kártyaképek: lapok/<lap>.webp, színjelek: lapok/s<szín>.webp ---------- */
+const card = c => `<img src="lapok/${c}.webp" alt="" decoding="sync" draggable="false">`;
+const keep = [...Array(32).keys(), 's0', 's1', 's2', 's3', 'p1', 'p2'].map(n => { const i = new Image(); i.src = `lapok/${n}.webp`; return i; }); // hogy ne villogjanak
+const label = c => U.SUITS[c >> 3] + ' ' + ((c & 7) < 4 ? U.RANKS[c & 7] : U.RANKS[c & 7].toLowerCase());
+
+/* ---------- Az abrosz mintája ---------- */
+{
+  const ring = (n, f, off = 0) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${(i + off) * 360 / n})">${f}</g>`).join('');
+  const tulip = 'M0-122C-13-128-20-144-17-164-8-160-3-153 0-145 3-153 8-160 17-164 20-144 13-128 0-122ZM0-145C-6-153-6-164 0-174 6-164 6-153 0-145M0-122V-138M-6-128C-11-135-13-144-12-153M6-128C11-135 13-144 12-153', leaf = 'M3-118C16-114 32-119 41-133 26-137 10-131 3-118ZM3-118C14-122 26-127 41-133M12-117 17-122M20-119 24-125M14-126 17-123';
+  $('cloth').innerHTML = `<g fill="none" stroke="#b9c8f3" stroke-width="1" stroke-linecap="round">${ring(12, `<path d="${tulip}"/><path d="${leaf}"/><path d="${leaf}" transform="scale(-1 1)"/>`)}<circle r="112"/><circle r="107" stroke-width=".6"/><circle r="186"/><circle r="191" stroke-width=".6"/></g><g fill="#b9c8f3">${ring(12, '<circle cy="-150" r="2.200"/><circle cy="-159" r="1.600"/><circle cy="-167" r="1.200"/><circle cy="-174" r=".9"/>', .5)}${ring(96, '<circle cy="-101" r=".9"/>')}${ring(120, '<circle cy="-197" r="1"/>')}</g>`;
+}
+
+/* ---------- Állapot ---------- */
+let G = null, sel = [], build = null, tip = null, hold = null, busy = false, kSel = [], gen = 0, dealt = false, shown = '', panel = '';
+const fresh = () => ({ S: null, hist: [], opt: { plain: false, confirm: false, fast: false } });
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} };
+const valid = g => g && g.S && g.S.v === 1 && Array.isArray(g.hist) && g.opt;
+window.claude?.hot?.snapshot?.(() => G);
+
+/* ---------- Gépi játékos háttérszálon ---------- */
+let W = null, seq = 0; const wait = {};
+try {
+  W = new Worker(URL.createObjectURL(new Blob([$('engine').textContent + '\nonmessage=e=>{let r;try{r=Ulti.decide(e.data.v,e.data.ms)}catch(x){r=null}postMessage({id:e.data.id,r})}'], { type: 'text/javascript' })));
+  const fail = () => { W = null; for (const id in wait) { wait[id](null); delete wait[id]; } };
+  W.onmessage = e => { const f = wait[e.data.id]; delete wait[e.data.id]; f?.(e.data.r); };
+  W.onerror = fail;
+} catch (e) { W = null; }
+async function think(v, ms) {
+  let r = null;
+  if (W) r = await new Promise(res => { const id = ++seq; wait[id] = res; W.postMessage({ id, v, ms }); });
+  return r || U.decide(v, Math.min(ms, 250));
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function act(a) {
+  const n = G.S.tricks.length;
+  G.S = U.apply(G.S, a); sel = []; build = null; tip = null; kSel = [];
+  if (G.S.phase === 'end') { const r = G.S.result; G.hist.unshift({ bid: r.bid, solo: r.solo, delta: r.delta }); G.hist.length = Math.min(G.hist.length, 200); }
+  save();
+  if (G.S.tricks.length > n) { // az ütés maradjon egy kicsit látható
+    hold = { ...G.S.tricks[n] }; const mine = gen;
+    clearTimeout(act.t); act.t = setTimeout(() => { if (mine === gen) release(); }, G.opt.fast ? 700 : 1500);
+  }
+  draw(); step();
+}
+function release() { // az ütés a nyerteséhez csúszik
+  if (!hold || hold.gone) return; clearTimeout(act.t); const h = hold, mine = gen; hold.gone = true;
+  $('mid').querySelector('.table')?.classList.add('sweep', 'w' + h.win);
+  setTimeout(() => { if (mine !== gen || hold !== h) return; hold = null; draw(); step(); }, 260);
+}
+async function step() {
+  const S = G.S; if (hold || busy || S.turn <= 0 || S.phase === 'end') return;
+  busy = true; const mine = gen, t = Date.now();
+  let a = await think(U.view(S, S.turn), 450);
+  await sleep(Math.max(0, (G.opt.fast ? 250 : S.phase === 'play' ? 650 : 900) - (Date.now() - t)));
+  busy = false;
+  if (mine !== gen) return step();
+  act(a);
+}
+function newDeal(reset) { gen++; hold = null; sel = []; build = null; tip = null; if (reset) G.hist = []; G.S = U.deal(reset ? null : G.S, G.opt); dealt = true; save(); draw(); step(); }
+
+/* ---------- Rajzolás ---------- */
+// [szöveg, bemondás-e]
+function says(seat) {
+  const S = G.S; if (S.phase === 'end') return ['', false];
+  const n = S.tricks.length + (S.trick.length && !hold ? 1 : 0), m = S.marr[seat];
+  if (S.solo >= 0 && n <= 1 && m && S.phase === 'play' || hold && S.tricks.length === 1 && m) { const w = []; if (m.n40) w.push('Negyven!'); if (m.n20) w.push(m.n20 > 1 ? m.n20 + '\u00d7 húsz!' : 'Húsz!'); if (w.length) return [w.join(' '), true]; }
+  if (S.turn === seat && seat && !hold && S.phase !== 'play') return ['Gondolkodik\u2026', false];
+  const e = [...S.log].reverse().find(x => x.seat === seat);
+  if (S.solo >= 0 && (S.tricks.length > 1 || !e || e.t !== 'kontra')) return [(S.solo === seat && seat ? 'Felvevő, ' : '') + S.tricks.filter(t => t.win === seat).length + ' ütés', false];
+  if (!e) return ['', false];
+  if (e.t === 'pass') return ['Passz', true]; if (e.t === 'take') return ['Felveszem', true]; if (e.t === 'bid') return [U.bid(e.code).name, true];
+  return [cap(e.items.map(([id, l]) => KN[l] + ' ' + CN[id]).join(', ')), true];
+}
+const sayHtml = seat => { const [t, l] = says(seat); return `<div class="say${l ? ' loud' : ''}">${esc(t)}</div>`; };
+const strength = (c, nt) => (c >> 3) * 8 + (U.toP(c, nt) & 7);
+const sorted = (cards, nt) => cards.slice().sort((a, b) => strength(a, nt) - strength(b, nt));
+function kontraText(S) {
+  if (!S.k) return ''; const seen = {}, out = [];
+  for (const x of S.k) if (x.lv) { const t = KN[x.lv] + ' ' + CN[x.id] + (x.def >= 0 && S.k[0].lv !== S.k[1].lv ? ' (' + NAMES[x.def] + ')' : '') + ' \u00d7' + 2 ** x.lv; if (!seen[t]) out.push(t); seen[t] = 1; }
+  return out.join(', ');
+}
+function draw() {
+  const S = G.S, b = S.bid && U.bid(S.bid), open = U.exposed(S), myTurn = S.turn === 0 && !hold;
+  $('opps').innerHTML = [2, 1].map(i => `<div class="opp${i === 1 ? ' r' : ''}${S.turn === i && !hold ? ' on' : ''}"><img class="face" src="lapok/p${i}.webp" alt=""><div><div class="name">${NAMES[i]}<span class="pts">${signed(S.scores[i])}</span></div>${sayHtml(i)}</div>${open && S.phase !== 'end' ? '<div class="openhand">' + sorted(S.hands[i], b.nt).map(c => `<span>${suit(c >> 3)}${['7', '8', '9', '10', 'Al', 'Fe', 'Ki', 'Ász'][c & 7]}</span>`).join('') + '</div>' : `<div class="backs" role="img" aria-label="${S.hands[i].length} lap">${S.hands[i].map((_, k, h) => `<i style="--i:${k};--m:${(h.length - 1) / 2}"></i>`).join('')}</div>`}</div>`).join('');
+  let con = '';
+  if (b && S.phase !== 'end') {
+    const k = kontraText(S), who = S.solo >= 0 ? S.solo : S.holder;
+    con = `<div class="plaque">${S.trump >= 0 ? suit(S.trump) : ''}<span><b>${esc(b.name)}</b><small>${who ? NAMES[who] + ' játssza' : 'Te játszod'}${S.trump >= 0 ? ', adu a ' + U.SUITS[S.trump] : ''}</small>${k ? `<small>${esc(cap(k))}</small>` : ''}</span><span class="val">${b.value}</span></div>`;
+    if (S.solo < 0) con = con.replace(' játssza', ' licitje').replace('Te játszod', 'A te licited');
+  }
+  $('con').innerHTML = con;
+  // Ugyanaz a panel csak egyszer ússzon be.
+  const key = S.round + S.phase + S.turn + S.log.length + !!hold; $('mid').className = key === panel ? 'still' : ''; panel = key;
+  drawMid(S, b, myTurn);
+  $('me').className = myTurn && S.phase !== 'end' ? 'on' : '';
+  const canTip = myTurn && S.phase !== 'end';
+  $('me').innerHTML = `<div class="name">Te<span class="pts">${signed(S.scores[0])}</span></div><div class="st">${myTurn && S.phase === 'play' ? '<div class="say">Te jössz</div>' : myTurn && S.phase === 'bid' ? '<div class="say">Te licitálsz</div>' : sayHtml(0)}</div>${canTip ? '<button id="bTip" class="tipb"><svg viewBox="0 0 24 24"><path d="M9 18H15M10 21H14M8.500 15C6.800 13.700 6 12 6 10A6 6 0 0 1 18 10C18 12 17.200 13.700 15.500 15Z"/></svg>Tipp</button>' : ''}`;
+  if (canTip) $('bTip').onclick = giveTip;
+  const nt = b ? b.nt && S.phase !== 'bid' : false, hand = sorted(S.hands[0], S.phase === 'bid' && build ? build.nt : nt);
+  const ok = myTurn && S.phase === 'play' ? U.legal(S, 0) : null;
+  $('hand').className = dealt ? 'deal' : ''; dealt = false;
+  $('hand').style.setProperty('--n', hand.length > 10 ? 6 : 5);
+  $('hand').innerHTML = hand.map((c, i) => `<button class="card${ok && !ok.includes(c) ? ' off' : ''}${sel.includes(c) ? ' sel' : ''}${tip === c ? ' tip' : ''}${S.phase === 'bid' && S.turn === 0 && S.picked?.includes(c) ? ' got' : ''}" style="--i:${i}" data-c="${c}" aria-label="${label(c)}" ${myTurn && (S.phase === 'bid' || ok?.includes(c)) ? '' : 'disabled'}>${card(c)}</button>`).join('');
+  $('bTrick').hidden = !(S.phase === 'play' && S.tricks.length);
+}
+$('hand').onclick = e => {
+  const el = e.target.closest('[data-c]'); if (!el || el.disabled) return; const c = +el.dataset.c, S = G.S;
+  if (S.phase === 'bid') { sel = sel.includes(c) ? sel.filter(x => x !== c) : [...sel, c].slice(-2); draw(); }
+  else if (S.phase === 'play') { if (G.opt.confirm && !sel.includes(c)) { sel = [c]; draw(); } else act({ t: 'play', card: c }); }
+};
+const btn = (id, t, c = '', x = '') => `<button id="${id}" class="${c}" ${x}>${t}</button>`;
+const tipLine = () => tip ? `<p class="note"><b>Tipp:</b> ${tip}</p>` : '';
+function drawMid(S, b, myTurn) {
+  const m = $('mid');
+  if (S.phase === 'end' && !hold) return drawEnd(S, m);
+  if (myTurn && S.phase === 'bid') return drawBid(S, m);
+  if (myTurn && S.phase === 'auction') {
+    const mine = S.holder === 0, top = U.curRank(S) >= U.TOP;
+    m.innerHTML = `<div class="sheet"><h2>${mine ? 'Mindenki passzolt' : 'Felveszed a talont?'}</h2><p class="note">${mine ? 'Lejátszod a bemondásodat, vagy rárabolsz a saját licitedre?' : 'Ha felveszed, nagyobbat kell mondanod, mint ' + NAMES[S.holder] + '.'}</p>${tipLine()}<div class="acts">${btn('aPass', mine ? 'Lejátszom' : 'Passz', mine ? 'go' : '')}${btn('aTake', mine ? 'Rárabolok' : 'Felveszem', mine ? '' : 'go', top ? 'disabled' : '')}</div></div>`;
+    $('aPass').onclick = () => act({ t: 'pass' }); $('aTake').onclick = () => act({ t: 'take' }); return;
+  }
+  if (myTurn && S.phase === 'trump') {
+    const lack = s => { const p = U.pairs(S.hands[0], s), w = []; if (b.h === 40 && !p.n40) w.push('negyvened'); if (b.h === 20 && !p.n20) w.push('húszad'); if (b.u && !S.hands[0].includes(s * 8)) w.push('hetesed'); return w.length ? 'nincs ' + w.join(', ') : S.hands[0].filter(c => c >> 3 === s).length + ' lapod van'; };
+    m.innerHTML = `<div class="sheet"><h2>Mi legyen az adu?</h2><div class="suits">${[1, 2, 3].map(s => btn('t' + s, suit(s) + cap(U.SUITS[s]) + `<small>${lack(s)}</small>`)).join('')}</div>${tipLine()}</div>`;
+    for (const s of [1, 2, 3]) $('t' + s).onclick = () => act({ t: 'trump', suit: s }); return;
+  }
+  if (myTurn && S.phase === 'kontra') {
+    const el = U.kEligible(S, 0), name = KN[S.k[el[0]].lv + 1];
+    m.innerHTML = `<div class="sheet"><h2>${cap(name)}?</h2><div class="ks">${el.map(i => `<button data-k="${i}" aria-pressed="${kSel.includes(i)}"><span>${S.k[i].def >= 0 && S.solo === 0 ? NAMES[S.k[i].def] + ' kontrájára' : cap(KN[S.k[i].lv + 1]) + ' ' + CN[S.k[i].id]}</span><i>\u00d7${2 ** (S.k[i].lv + 1)}</i></button>`).join('')}</div>${tipLine()}<div class="acts">${btn('kGo', kSel.length ? 'Bemondom' : 'Nem mondok semmit', kSel.length ? 'go' : '')}</div></div>`;
+    m.querySelectorAll('[data-k]').forEach(x => x.onclick = () => { const i = +x.dataset.k; kSel = kSel.includes(i) ? kSel.filter(y => y !== i) : [...kSel, i]; draw(); });
+    $('kGo').onclick = () => act({ t: 'kontra', items: kSel }); return;
+  }
+  const show = hold ? hold.cards : S.trick;
+  if (S.solo >= 0 || hold) {
+    const key = S.round + ':' + (S.tricks.length * 3 + S.trick.length), fresh = key !== shown; shown = key;
+    m.innerHTML = `<div class="table">${show.map((x, i) => `<div class="c p${x.seat}${hold && hold.win === x.seat ? ' win' : ''}${fresh && i === show.length - 1 ? ' new' : ''}" style="z-index:${i}"><div class="card" role="img" aria-label="${NAMES[x.seat]}: ${label(x.card)}">${card(x.card)}</div></div>`).join('')}</div>`;
+    if (hold) m.firstElementChild.onclick = release;
+  } else m.innerHTML = `<p class="wait">${b ? '' : NAMES[S.turn] + ' kezdi a licitet'}</p>`;
+}
+/* Licit összeállítása */
+function code() {
+  const x = build; if (x.nt) return x.n;
+  const s = (x.h || '') + (x.u ? 'U' : '') + (x.a ? 'A' : '') + (x.d || ''); return (s || 'P') + (x.r ? 'R' : '');
+}
+function drawBid(S, m) {
+  if (!build) build = { nt: false, n: 'B0', r: true, h: '', u: false, a: false, d: '' };
+  const x = build, c = code(), b = U.bid(c), can = U.canBid(S, c), hand = S.hands[0].filter(k => !sel.includes(k));
+  const tg = (k, t, on) => `<button data-b="${k}" aria-pressed="${!!on}">${t}</button>`;
+  let warn = '';
+  if (!can) warn = c === 'P' ? 'Sima passz nincs, csak piros.' : 'Ez nem nagyobb, mint a mostani: ' + U.bid(S.bid).name + ' (' + U.bid(S.bid).value + ').';
+  else if (sel.length < 2) warn = 'Koppints ' + (sel.length ? 'még egy' : 'két') + ' lapra, ami a talonba megy.';
+  else if (!b.nt) {
+    const ts = b.red ? [0] : [1, 2, 3], fits = ts.filter(t => { const p = U.pairs(hand, t); return (!b.u || hand.includes(t * 8)) && (b.h !== 40 || p.n40) && (b.h !== 20 || p.n20); });
+    if (!fits.length) warn = 'Vigyázz: ' + (b.u && !ts.some(t => hand.includes(t * 8)) ? 'nincs nálad az adu hetes.' : b.h ? 'nincs hozzá megfelelő ' + (b.h === 40 ? 'negyvened.' : 'húszad.') : 'ez így nem teljesíthető.');
+    else if (b.a && [0, 1, 2, 3].some(s => sel.includes(s * 8 + 7))) warn = 'Vigyázz: ászt teszel a talonba.';
+  }
+  const chip = (k, t, v, on, full) => `<button data-b="${k}" aria-pressed="${!!on}"${full ? ` aria-label="${full}, ${v} pont"` : ''}><span>${t}</span><i>${v}</i></button>`, z = x.r ? 2 : 1;
+  m.innerHTML = `<div class="sheet"><div class="top"><h2>${esc(b.name)}</h2><span class="val">${b.value}</span></div><div class="bar"><div class="seg">${tg('t', 'Adus', !x.nt)}${tg('nt', 'Színtelen', x.nt)}</div>${x.nt ? '' : `<button class="reds" data-b="r" aria-pressed="${x.r}">${suit(0)}Piros</button>`}</div><div class="grid">` +
+    (x.nt ? [['B0', 'Betli', 5], ['B1', 'Rebetli', 10], ['B2', 'Terített', 20, 'Terített betli'], ['N0', 'Durch', 6, 'Színtelen durchmars'], ['N1', 'Redurch', 12, 'Redurchmars'], ['N2', 'Terített', 24, 'Terített színtelen durchmars']].map(([k, t, v, f]) => chip(k, t, v, x.n === k, f)).join('')
+      : chip('4', '40-100', 4 * z, x.h === '4') + chip('2', '20-100', 8 * z, x.h === '2') + chip('u', 'Ulti', 4 * z, x.u) + chip('a', 'Négy ász', 4 * z, x.a) + chip('D', 'Durch', 6 * z, x.d === 'D', 'Durchmars') + chip('O', 'Terített', 12 * z, x.d === 'O', 'Terített durchmars')) +
+    `</div><p class="note">${tip ? '<b>Tipp:</b> ' + tip : esc(warn) || 'A két kijelölt lap megy a talonba.'}</p><div class="acts">${btn('bGo', 'Bemondom', 'go', can && sel.length === 2 ? '' : 'disabled')}</div></div>`;
+  m.querySelectorAll('[data-b]').forEach(e => e.onclick = () => {
+    const k = e.dataset.b; tip = null;
+    if (k === 't') x.nt = false; else if (k === 'nt') x.nt = true; else if (k === 'r') x.r = !x.r; else if (k === '4' || k === '2') x.h = x.h === k ? '' : k;
+    else if (k === 'u') x.u = !x.u; else if (k === 'a') { x.a = !x.a; if (x.a) x.d = ''; } else if (k === 'D' || k === 'O') { x.d = x.d === k ? '' : k; if (x.d) x.a = false; } else x.n = k;
+    draw();
+  });
+  $('bGo').onclick = () => act({ t: 'bid', code: c, drop: sel });
+}
+function drawEnd(S, m) {
+  const r = S.result, b = U.bid(r.bid), me = r.delta[0], same = r.items.every(i => i.per[0] === i.per[1]);
+  const show = v => r.solo === 0 ? v : -v; // a te szemszögedből
+  m.innerHTML = `<div class="sheet"><div class="top"><div><h2>${me > 0 ? 'Nyertél' : me < 0 ? 'Vesztettél' : 'Döntetlen'}</h2><p class="note">${NAMES[r.solo]}: ${esc(b.name)}${r.trump > 0 ? ', ' + U.SUITS[r.trump] : ''}${b.nt ? '' : `<br>Felvevő ${r.ptsS}, védők ${r.ptsD} pont`}${r.solo === 0 && same ? '<br>Tételek ellenfelenként:' : ''}</p></div><span class="big${me < 0 ? ' neg' : ''}">${signed(me)}</span></div>
+  <div class="items">${r.items.map(i => `<span>${esc(cap(i.name))}${i.mul[0] > 1 && same ? ' \u00d7' + i.mul[0] : ''}</span><b>${same ? signed(show(i.per[0])) : i.per.map((v, k) => NAMES[r.defs[k]] + ' ' + signed(show(v))).join(', ')}</b>`).join('')}<span>Talon</span><b class="minis">${S.talon.map(c => `<span class="card" role="img" aria-label="${label(c)}">${card(c)}</span>`).join('')}</b></div>
+  <div class="sum">${[2, 0, 1].map(i => `<div>${NAMES[i]}<b>${signed(S.scores[i])}</b>${signed(r.delta[i])}</div>`).join('')}</div>
+  <div class="acts foot">${btn('eNext', 'Következő osztás', 'go')}</div></div>`;
+  $('eNext').onclick = () => newDeal(false);
+}
+async function giveTip() {
+  const S = G.S, mine = gen, r = await think(U.view(S, 0), 700); if (mine !== gen || G.S !== S) return;
+  if (r.t === 'play') { tip = r.card; }
+  else if (r.t === 'bid') {
+    const b = U.bid(r.code), h = r.code; sel = r.drop.slice();
+    build = { nt: b.nt, n: b.nt ? h : 'B0', r: b.red, h: b.h === 40 ? '4' : b.h ? '2' : '', u: !b.nt && b.u, a: !b.nt && b.a, d: b.nt || !b.d ? '' : b.open ? 'O' : 'D' };
+    tip = esc(b.name) + ', a talonba: ' + r.drop.map(label).join(' és ') + '.';
+  } else if (r.t === 'kontra') { kSel = r.items; tip = r.items.length ? 'érdemes bemondani.' : 'most inkább ne mondj semmit.'; }
+  else if (r.t === 'trump') tip = esc(U.SUITS[r.suit]) + ' legyen az adu.';
+  else tip = r.t === 'take' ? (S.holder === 0 ? 'rárabolnék.' : 'felvenném.') : (S.holder === 0 ? 'lejátszanám.' : 'passzolnék.');
+  draw();
+}
+
+/* ---------- Ablakok ---------- */
+function openDlg(title, body) { $('dlgIn').innerHTML = `<div class="top"><h2>${title}</h2>${btn('dClose', 'Bezárás')}</div>${body}`; $('dClose').onclick = () => $('dlg').close(); if (!$('dlg').open) $('dlg').showModal(); $('dlgIn').scrollTop = 0; }
+$('bTrick').onclick = () => { const t = G.S.tricks.at(-1); if (t) openDlg('Előző ütés', `<p>${t.win ? NAMES[t.win] + ' vitte.' : 'Te vitted.'}</p><div class="trio">${t.cards.map(x => `<div class="${x.seat === t.win ? 'w' : ''}">${NAMES[x.seat]}<div class="card" role="img" aria-label="${label(x.card)}">${card(x.card)}</div></div>`).join('')}</div>`); };
+function scoreDlg(ask) {
+  const S = G.S;
+  openDlg('Pontok', `<div class="sum">${[2, 0, 1].map(i => `<div>${NAMES[i]}<b>${signed(S.scores[i])}</b></div>`).join('')}</div><h3>Leosztások</h3><table><tr><th>Bemondás</th>${[0, 1, 2].map(i => `<th class="n">${NAMES[i]}</th>`).join('')}</tr>${G.hist.map(h => `<tr><td>${esc(U.bid(h.bid).name)} (${NAMES[h.solo]})</td>${h.delta.map(v => `<td class="n">${signed(v)}</td>`).join('')}</tr>`).join('')}</table>${G.hist.length ? '' : '<p>Még nincs lejátszott osztás.</p>'}<div class="acts">${ask ? btn('zYes', 'Igen, nullázom', 'go') + btn('zNo', 'Mégsem') : btn('zAsk', 'Új játék nulláról')}</div>`);
+  if (ask) { $('zYes').onclick = () => { $('dlg').close(); newDeal(true); }; $('zNo').onclick = () => scoreDlg(false); } else $('zAsk').onclick = () => scoreDlg(true);
+}
+$('bScore').onclick = () => scoreDlg(false);
+function rulesDlg(tab = 'j') {
+  const o = G.opt, set = (k, t) => `<button class="set" role="switch" data-o="${k}" aria-checked="${o[k]}">${t}</button>`;
+  openDlg('Szabályok', `<div class="seg">${[['j', 'Játék'], ['l', 'Licitsor'], ['b', 'Beállítás']].map(([k, t]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>` + { b: `${set('plain', 'Sima passz is mondható (1 pont), a következő osztástól')}${set('confirm', 'A lapot csak második koppintásra tegye le')}${set('fast', 'Gyors játék')}`, j: `
+  <h3>Licit</h3><ul><li>A kezdő 12 lapot kap, kettőt talonba tesz és bemond. A legkisebb bemondás a piros passz.</li><li>Aki felveszi a talont, annak nagyobbat kell mondania. Aki passzolt, később is felveheti.</li><li>Ha a másik kettő passzol, a saját licitedre is rárabolhatsz.</li><li>A nem piros adut a felvevő a licit végén nevezi meg.</li></ul>
+  <h3>Lejátszás</h3><ul><li>Színre színt kell adni, és ha lehet, felül kell ütni. Ha nincs szín, aduzni kell.</li><li>Aduban a sorrend: ász, X, király, felső, alsó, IX, VIII, VII. Színtelenben a X az alsó alatt van.</li><li>Az ász és a X 10 pont, az utolsó ütés 10. A talonban lévő pontok a védőké.</li><li>Húszat és negyvenet az első lapnál a gép magától bemondja mindenkinek. Százas és durchmars játékban nincs külön húsz és negyven.</li><li>Az ulti hetesét a felvevő csak akkor teheti le előbb, ha nincs más szabályos lapja.</li><li>Négy ász: a felvevőnek mind a négy ászt ütésben kell elvinnie.</li><li>Terített játékban az első ütés után minden kéz látható.</li></ul>
+  <h3>Kontra</h3><ul><li>Az első ütés után, a második hívása előtt mondható, elemenként.</li><li>Kontra \u00d72, rekontra \u00d74, szubkontra \u00d78, mordkontra \u00d716, hirschkontra \u00d732, Fedák Sári \u00d764.</li><li>Adus játékban a kontra mindkét védőre érvényes, színtelenben csak arra, aki mondta.</li></ul>
+  <h3>Csendes figurák</h3><ul><li>Száz 2 (a parti 1 pontja helyett), ulti 2, négy ász 2, durchmars 3. Pirosban a duplája, és a parti kontrája ezeket is szorozza.</li><li>Ha valaki az adu hetest az utolsó ütésben teszi le és nem viszi el vele, 4 pontot veszít (pirosban 8).</li><li>A bukott, bemondott ulti további 4 pont (pirosban 8), ezt a kontra nem szorozza.</li></ul>`, l: `<p style="margin-top:12px">Az egy sorban lévők nem licitálhatók egymásra.</p><table><tr><th>Bemondás</th><th class="n">Pont</th></tr>${U.LADDER.map(r => { const l = r.split(' ').filter(c => c !== 'P' || o.plain); return l.length ? `<tr><td>${l.map(c => esc(U.bid(c).name)).join(', ')}</td><td class="n">${U.bid(l[0]).value}</td></tr>` : ''; }).join('')}</table>` }[tab]);
+  $('dlgIn').querySelectorAll('[data-tab]').forEach(e => e.onclick = () => rulesDlg(e.dataset.tab));
+  $('dlgIn').querySelectorAll('[data-o]').forEach(e => e.onclick = () => { const k = e.dataset.o; o[k] = !o[k]; e.setAttribute('aria-checked', o[k]); sel = []; save(); draw(); });
+}
+$('bRules').onclick = () => rulesDlg();
+
+function start(d) {
+  let g = null; try { g = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  G = valid(d) ? d : valid(g) ? g : fresh();
+  if (!G.S) { G.S = U.deal(null, G.opt); dealt = true; }
+  save(); draw(); step();
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+}
+</script></body></html>
