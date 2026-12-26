@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Ulti",
+  "short_name": "Ulti",
+  "description": "Rablóulti egy játékosnak, két gépi ellenféllel, internet nélkül is.",
+  "lang": "hu",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1638",
+  "theme_color": "#0d1638",
+  "categories": ["games"],
+  "icons": [
+    { "src": "ikonok/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikonok/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikonok/maszk-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -3,8 +3,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ulti</title>
 <meta name="claude:search" content="Magyar kártyás ulti (rablóulti) játék telefonra, egy játékosnak, két gépi ellenféllel. Licitálni, talont felvenni, rárabolni, kontrázni és lejátszani lehet, a pontokat a lap számolja. Sötétkék, kékfestő mintás asztal, hagyományos, Tell-képes magyar kártyák. Hungarian card game Ulti, single player against two bots.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Vollkorn:wght@700;800&display=swap">
+<meta name="theme-color" content="#0d1638">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikonok/192.png"><link rel="apple-touch-icon" href="ikonok/192.png">
 <style>
+@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(betuk/AlegreyaSans-500-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(betuk/AlegreyaSans-500-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(betuk/AlegreyaSans-700-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(betuk/AlegreyaSans-700-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Alegreya Sans';font-weight:800;font-display:swap;src:url(betuk/AlegreyaSans-800-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Alegreya Sans';font-weight:800;font-display:swap;src:url(betuk/AlegreyaSans-800-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Vollkorn';font-weight:700 800;font-display:swap;src:url(betuk/Vollkorn-700-800-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Vollkorn';font-weight:700 800;font-display:swap;src:url(betuk/Vollkorn-700-800-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{color-scheme:dark;--cloth:#14214f;--deep:#0a1230;--print:#b9c8f3;--soft:#bccaf0;--paper:#0d1739;--tint:#ffffff12;--rule:#ffffff24;--ink:#f3f6ff;--mute:#a9b7e0;--dark:#111b42;--red:#bf1d2b;--hot:#ff8088;--display:Vollkorn,Georgia,serif}
 *{box-sizing:border-box;min-width:0;font-variant-numeric:lining-nums!important}
 html,body{height:100%;margin:0}
@@ -152,7 +162,7 @@ td.n{font-weight:700}
 </style></head><body>
 <div id="app">
 <svg id="cloth" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
-<header><h1>Ulti</h1><button id="bTrick"><svg viewBox="0 0 24 24"><rect x="9" y="4" width="11" height="16" rx="2"/><path d="M6 6.500 4.800 7A2 2 0 0 0 3.800 9.600L7 18"/></svg>Előző ütés</button><button id="bScore"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20V14"/></svg>Pontok</button><button id="bRules"><svg viewBox="0 0 24 24"><path d="M12 6.500C10 4.800 7 4.300 3.500 4.500V18.500C7 18.300 10 18.800 12 20.500 14 18.800 17 18.300 20.500 18.500V4.500C17 4.300 14 4.800 12 6.500ZM12 6.500V20.500"/></svg>Szabályok</button></header>
+<header><h1>Ulti</h1><button id="bInst" hidden><svg viewBox="0 0 24 24"><path d="M12 4V15M7.500 10.500 12 15 16.500 10.500M5 20H19"/></svg>Telepítés</button><button id="bTrick"><svg viewBox="0 0 24 24"><rect x="9" y="4" width="11" height="16" rx="2"/><path d="M6 6.500 4.800 7A2 2 0 0 0 3.800 9.600L7 18"/></svg>Előző ütés</button><button id="bScore"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20V14"/></svg>Pontok</button><button id="bRules"><svg viewBox="0 0 24 24"><path d="M12 6.500C10 4.800 7 4.300 3.500 4.500V18.500C7 18.300 10 18.800 12 20.500 14 18.800 17 18.300 20.500 18.500V4.500C17 4.300 14 4.800 12 6.500ZM12 6.500V20.500"/></svg>Szabályok</button></header>
 <section id="opps" aria-label="Ellenfelek"></section>
 <div id="con" aria-live="polite"></div>
 <main id="mid"></main>
@@ -983,6 +993,16 @@ function rulesDlg(tab = 'j') {
   $('dlgIn').querySelectorAll('[data-o]').forEach(e => e.onclick = () => { const k = e.dataset.o; o[k] = !o[k]; e.setAttribute('aria-checked', o[k]); sel = []; save(); draw(); });
 }
 $('bRules').onclick = () => rulesDlg();
+
+/* ---------- Telepíthető webapp ---------- */
+if ('serviceWorker' in navigator && /(\.github\.io|^localhost|^127\.0\.0\.1)$/.test(location.hostname)) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.storage?.persist?.().catch(() => {}); // az állást ne törölje a böngésző helyhiánynál
+}
+let install = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; $('bInst').hidden = false; });
+addEventListener('appinstalled', () => { install = null; $('bInst').hidden = true; });
+$('bInst').onclick = async () => { const e = install; if (!e) return; install = null; $('bInst').hidden = true; await e.prompt(); };
 
 function start(d) {
   let g = null; try { g = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
