@@ -1,11 +1,12 @@
 {
   "name": "ulti",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Ulti (rablóulti) telefonra, egy játékosnak, két gépi ellenféllel",
   "scripts": {
     "build": "node tools/build.js",
     "test": "node test/test.js",
+    "nezetek": "node tools/nezetek.js 667x320 740x340 800x360 915x412 960x600 1024x768 1280x800 800x1280 392x800 360x640",
     "sim": "node tools/sim.js 90 25"
   }
 }

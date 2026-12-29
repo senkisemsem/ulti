@@ -11,7 +11,7 @@
 </style></head><body>
 <div id="app">
 <svg id="cloth" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
-<header><h1>Ulti</h1><button id="bInst" hidden><svg viewBox="0 0 24 24"><path d="M12 4V15M7.500 10.500 12 15 16.500 10.500M5 20H19"/></svg>Telepítés</button><button id="bTrick"><svg viewBox="0 0 24 24"><rect x="9" y="4" width="11" height="16" rx="2"/><path d="M6 6.500 4.800 7A2 2 0 0 0 3.800 9.600L7 18"/></svg>Előző ütés</button><button id="bScore"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20V14"/></svg>Pontok</button><button id="bRules"><svg viewBox="0 0 24 24"><path d="M12 6.500C10 4.800 7 4.300 3.500 4.500V18.500C7 18.300 10 18.800 12 20.500 14 18.800 17 18.300 20.500 18.500V4.500C17 4.300 14 4.800 12 6.500ZM12 6.500V20.500"/></svg>Szabályok</button></header>
+<header><h1>Ulti</h1><nav><button id="bInst" hidden><svg viewBox="0 0 24 24"><path d="M12 4V15M7.500 10.500 12 15 16.500 10.500M5 20H19"/></svg>Telepítés</button><button id="bTrick"><svg viewBox="0 0 24 24"><rect x="9" y="4" width="11" height="16" rx="2"/><path d="M6 6.500 4.800 7A2 2 0 0 0 3.800 9.600L7 18"/></svg>Előző ütés</button><button id="bScore"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20V14"/></svg>Pontok</button><button id="bRules"><svg viewBox="0 0 24 24"><path d="M12 6.500C10 4.800 7 4.300 3.500 4.500V18.500C7 18.300 10 18.800 12 20.500 14 18.800 17 18.300 20.500 18.500V4.500C17 4.300 14 4.800 12 6.500ZM12 6.500V20.500"/></svg>Szabályok</button></nav></header>
 <section id="opps" aria-label="Ellenfelek"></section>
 <div id="con" aria-live="polite"></div>
 <main id="mid"></main>
@@ -104,19 +104,19 @@ function says(seat) {
   if (S.solo >= 0 && (S.tricks.length > 1 || !e || e.t !== 'kontra')) return [(S.solo === seat && seat ? 'Felvevő, ' : '') + S.tricks.filter(t => t.win === seat).length + ' ütés', false];
   if (!e) return ['', false];
   if (e.t === 'pass') return ['Passz', true]; if (e.t === 'take') return ['Felveszem', true]; if (e.t === 'bid') return [U.bid(e.code).name, true];
-  return [cap(e.items.map(([id, l]) => KN[l] + ' ' + CN[id]).join(', ')), true];
+  return [cap(KN[e.items[0][1]]) + ': ' + [...new Set(e.items.map(([id]) => CN[id]))].join(', '), true];
 }
 const sayHtml = seat => { const [t, l] = says(seat); return `<div class="say${l ? ' loud' : ''}">${esc(t)}</div>`; };
 const strength = (c, nt) => (c >> 3) * 8 + (U.toP(c, nt) & 7);
 const sorted = (cards, nt) => cards.slice().sort((a, b) => strength(a, nt) - strength(b, nt));
-function kontraText(S) {
-  if (!S.k) return ''; const seen = {}, out = [];
-  for (const x of S.k) if (x.lv) { const t = KN[x.lv] + ' ' + CN[x.id] + (x.def >= 0 && S.k[0].lv !== S.k[1].lv ? ' (' + NAMES[x.def] + ')' : '') + ' \u00d7' + 2 ** x.lv; if (!seen[t]) out.push(t); seen[t] = 1; }
-  return out.join(', ');
+function kontraText(S) { // szintenként összevonva: Kontra ×2: száz, ulti
+  if (!S.k) return ''; const by = {};
+  for (const x of S.k) if (x.lv) { const n = x.def >= 0 ? (S.k[0].lv !== S.k[1].lv ? NAMES[x.def] : '') : CN[x.id]; (by[x.lv] ??= new Set()).add(n); }
+  return Object.entries(by).map(([l, n]) => { const t = [...n].filter(Boolean).join(', '); return cap(KN[l]) + ' \u00d7' + 2 ** l + (t ? ': ' + t : ''); }).join('; ');
 }
 function draw() {
   const S = G.S, b = S.bid && U.bid(S.bid), open = U.exposed(S), myTurn = S.turn === 0 && !hold;
-  $('opps').innerHTML = [2, 1].map(i => `<div class="opp${i === 1 ? ' r' : ''}${S.turn === i && !hold ? ' on' : ''}"><img class="face" src="lapok/p${i}.webp" alt=""><div><div class="name">${NAMES[i]}<span class="pts">${signed(S.scores[i])}</span></div>${sayHtml(i)}</div>${open && S.phase !== 'end' ? '<div class="openhand">' + sorted(S.hands[i], b.nt).map(c => `<span>${suit(c >> 3)}${['7', '8', '9', '10', 'Al', 'Fe', 'Ki', 'Ász'][c & 7]}</span>`).join('') + '</div>' : `<div class="backs" role="img" aria-label="${S.hands[i].length} lap">${S.hands[i].map((_, k, h) => `<i style="--i:${k};--m:${(h.length - 1) / 2}"></i>`).join('')}</div>`}</div>`).join('');
+  $('opps').innerHTML = [2, 1].map(i => `<div class="opp${i === 1 ? ' r' : ''}${S.turn === i && !hold ? ' on' : ''}"><img class="face" src="lapok/p${i}.webp" alt=""><div><div class="name">${NAMES[i]}<span class="pts">${signed(S.scores[i])}</span></div>${sayHtml(i)}</div>${open && S.phase !== 'end' ? '<div class="openhand">' + [0, 1, 2, 3].map(s => { const h = sorted(S.hands[i], b.nt).filter(c => c >> 3 === s); return h.length ? `<span>${suit(s)}${h.map(c => `<b>${['7', '8', '9', '10', 'Al', 'Fe', 'Ki', 'Ász'][c & 7]}</b>`).join('')}</span>` : ''; }).join('') + '</div>' : `<div class="backs" role="img" aria-label="${S.hands[i].length} lap">${S.hands[i].map((_, k, h) => `<i style="--i:${k};--m:${(h.length - 1) / 2}"></i>`).join('')}</div>`}</div>`).join('');
   let con = '';
   if (b && S.phase !== 'end') {
     const k = kontraText(S), who = S.solo >= 0 ? S.solo : S.holder;
@@ -129,7 +129,7 @@ function draw() {
   drawMid(S, b, myTurn);
   $('me').className = myTurn && S.phase !== 'end' ? 'on' : '';
   const canTip = myTurn && S.phase !== 'end';
-  $('me').innerHTML = `<div class="name">Te<span class="pts">${signed(S.scores[0])}</span></div><div class="st">${myTurn && S.phase === 'play' ? '<div class="say">Te jössz</div>' : myTurn && S.phase === 'bid' ? '<div class="say">Te licitálsz</div>' : sayHtml(0)}</div>${canTip ? '<button id="bTip" class="tipb"><svg viewBox="0 0 24 24"><path d="M9 18H15M10 21H14M8.500 15C6.800 13.700 6 12 6 10A6 6 0 0 1 18 10C18 12 17.200 13.700 15.500 15Z"/></svg>Tipp</button>' : ''}`;
+  $('me').innerHTML = `<div class="who"><div class="name">Te<span class="pts">${signed(S.scores[0])}</span></div><div class="st">${myTurn && S.phase === 'play' ? '<div class="say">Te jössz</div>' : myTurn && S.phase === 'bid' ? '<div class="say">Te licitálsz</div>' : sayHtml(0)}</div></div>${canTip ? '<button id="bTip" class="tipb"><svg viewBox="0 0 24 24"><path d="M9 18H15M10 21H14M8.500 15C6.800 13.700 6 12 6 10A6 6 0 0 1 18 10C18 12 17.200 13.700 15.500 15Z"/></svg>Tipp</button>' : ''}`;
   if (canTip) $('bTip').onclick = giveTip;
   const nt = b ? b.nt && S.phase !== 'bid' : false, hand = sorted(S.hands[0], S.phase === 'bid' && build ? build.nt : nt);
   const ok = myTurn && S.phase === 'play' ? U.legal(S, 0) : null;
@@ -193,7 +193,7 @@ function drawBid(S, m) {
   m.innerHTML = `<div class="sheet"><div class="top"><h2>${esc(b.name)}</h2><span class="val">${b.value}</span></div><div class="bar"><div class="seg">${tg('t', 'Adus', !x.nt)}${tg('nt', 'Színtelen', x.nt)}</div>${x.nt ? '' : `<button class="reds" data-b="r" aria-pressed="${x.r}">${suit(0)}Piros</button>`}</div><div class="grid">` +
     (x.nt ? [['B0', 'Betli', 5], ['B1', 'Rebetli', 10], ['B2', 'Terített', 20, 'Terített betli'], ['N0', 'Durch', 6, 'Színtelen durchmars'], ['N1', 'Redurch', 12, 'Redurchmars'], ['N2', 'Terített', 24, 'Terített színtelen durchmars']].map(([k, t, v, f]) => chip(k, t, v, x.n === k, f)).join('')
       : chip('4', '40-100', 4 * z, x.h === '4') + chip('2', '20-100', 8 * z, x.h === '2') + chip('u', 'Ulti', 4 * z, x.u) + chip('a', 'Négy ász', 4 * z, x.a) + chip('D', 'Durch', 6 * z, x.d === 'D', 'Durchmars') + chip('O', 'Terített', 12 * z, x.d === 'O', 'Terített durchmars')) +
-    `</div><p class="note">${tip ? '<b>Tipp:</b> ' + tip : esc(warn) || 'A két kijelölt lap megy a talonba.'}</p><div class="acts">${btn('bGo', 'Bemondom', 'go', can && sel.length === 2 ? '' : 'disabled')}</div></div>`;
+    `</div><div class="fin"><p class="note">${tip ? '<b>Tipp:</b> ' + tip : esc(warn) || 'A két kijelölt lap megy a talonba.'}</p><div class="acts">${btn('bGo', 'Bemondom', 'go', can && sel.length === 2 ? '' : 'disabled')}</div></div></div>`;
   m.querySelectorAll('[data-b]').forEach(e => e.onclick = () => {
     const k = e.dataset.b; tip = null;
     if (k === 't') x.nt = false; else if (k === 'nt') x.nt = true; else if (k === 'r') x.r = !x.r; else if (k === '4' || k === '2') x.h = x.h === k ? '' : k;
@@ -206,9 +206,9 @@ function drawEnd(S, m) {
   const r = S.result, b = U.bid(r.bid), me = r.delta[0], same = r.items.every(i => i.per[0] === i.per[1]);
   const show = v => r.solo === 0 ? v : -v; // a te szemszögedből
   m.innerHTML = `<div class="sheet"><div class="top"><div><h2>${me > 0 ? 'Nyertél' : me < 0 ? 'Vesztettél' : 'Döntetlen'}</h2><p class="note">${NAMES[r.solo]}: ${esc(b.name)}${r.trump > 0 ? ', ' + U.SUITS[r.trump] : ''}${b.nt ? '' : `<br>Felvevő ${r.ptsS}, védők ${r.ptsD} pont`}${r.solo === 0 && same ? '<br>Tételek ellenfelenként:' : ''}</p></div><span class="big${me < 0 ? ' neg' : ''}">${signed(me)}</span></div>
-  <div class="items">${r.items.map(i => `<span>${esc(cap(i.name))}${i.mul[0] > 1 && same ? ' \u00d7' + i.mul[0] : ''}</span><b>${same ? signed(show(i.per[0])) : i.per.map((v, k) => NAMES[r.defs[k]] + ' ' + signed(show(v))).join(', ')}</b>`).join('')}<span>Talon</span><b class="minis">${S.talon.map(c => `<span class="card" role="img" aria-label="${label(c)}">${card(c)}</span>`).join('')}</b></div>
-  <div class="sum">${[2, 0, 1].map(i => `<div>${NAMES[i]}<b>${signed(S.scores[i])}</b>${signed(r.delta[i])}</div>`).join('')}</div>
-  <div class="acts foot">${btn('eNext', 'Következő osztás', 'go')}</div></div>`;
+  <div class="res"><div class="items">${r.items.map(i => `<span>${esc(cap(i.name))}${i.mul[0] > 1 && same ? ' \u00d7' + i.mul[0] : ''}</span><b>${same ? signed(show(i.per[0])) : i.per.map((v, k) => NAMES[r.defs[k]] + ' ' + signed(show(v))).join(', ')}</b>`).join('')}<span>Talon</span><b class="minis">${S.talon.map(c => `<span class="card" role="img" aria-label="${label(c)}">${card(c)}</span>`).join('')}</b></div>
+  <div class="side"><div class="sum">${[2, 0, 1].map(i => `<div>${NAMES[i]}<b>${signed(S.scores[i])}</b>${signed(r.delta[i])}</div>`).join('')}</div>
+  <div class="acts foot">${btn('eNext', 'Következő osztás', 'go')}</div></div></div></div>`;
   $('eNext').onclick = () => newDeal(false);
 }
 async function giveTip() {

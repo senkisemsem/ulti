@@ -42,7 +42,7 @@ npm test        # szabályok és elszámolás ellenőrzése
 npm run sim     # gépek egymás elleni próbajátéka
 ```
 
-A `tools/ui.js` böngészőben játszik végig néhány leosztást, a `tools/offline.js` pedig a telepíthetőséget és az offline indulást ellenőrzi. Ezekhez a Playwright csomag kell.
+A `tools/ui.js` böngészőben játszik végig néhány leosztást, a `tools/offline.js` pedig a telepíthetőséget és az offline indulást ellenőrzi. A `tools/nezetek.js` minden játékhelyzetet lefényképez telefon- és tabletméretekben, és jelzi, ha valami kilóg. Ezekhez a Playwright csomag kell.
 
 ## Felhasznált anyagok
 
