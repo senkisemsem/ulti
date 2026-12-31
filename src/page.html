@@ -134,7 +134,7 @@ function draw() {
   const nt = b ? b.nt && S.phase !== 'bid' : false, hand = sorted(S.hands[0], S.phase === 'bid' && build ? build.nt : nt);
   const ok = myTurn && S.phase === 'play' ? U.legal(S, 0) : null;
   $('hand').className = dealt ? 'deal' : ''; dealt = false;
-  $('hand').style.setProperty('--n', hand.length > 10 ? 6 : 5);
+  $('hand').style.setProperty('--n', $('hand').dataset.n = hand.length > 10 ? 6 : 5);
   $('hand').innerHTML = hand.map((c, i) => `<button class="card${ok && !ok.includes(c) ? ' off' : ''}${sel.includes(c) ? ' sel' : ''}${tip === c ? ' tip' : ''}${S.phase === 'bid' && S.turn === 0 && S.picked?.includes(c) ? ' got' : ''}" style="--i:${i}" data-c="${c}" aria-label="${label(c)}" ${myTurn && (S.phase === 'bid' || ok?.includes(c)) ? '' : 'disabled'}>${card(c)}</button>`).join('');
   $('bTrick').hidden = !(S.phase === 'play' && S.tricks.length);
 }

@@ -218,6 +218,39 @@ td.n{font-weight:700}
 }@media(orientation:landscape) and (min-width:560px) and (max-height:345px){#hand .card{width:min(calc((100% - 11*6px)/12),15vh)}.sheet{padding:5px 9px 6px}.sheet h2{font-size:18px}.sheet .val{font-size:16px}.bar{margin-top:3px}.grid{gap:4px;margin-top:4px}button,.tipb{min-height:37px}.seg button{min-height:32px}.fin{margin-top:4px}.top .note{margin-top:2px}.items>*{padding:1px 0}.minis .card{width:27px}#mid{padding:2px 0}header button{min-height:37px}.face{width:36px;height:36px}.opp{grid-template-columns:36px minmax(0,1fr)}.opp.r{grid-template-columns:minmax(0,1fr) 36px}.name,.pts{font-size:16px}.openhand{margin-top:3px}.openhand span{font-size:13px;gap:3px;padding:1px 3px}.openhand img{width:12px;height:12px}#con{padding-top:4px}.plaque{font-size:14px;padding-block:3px}.plaque small{font-size:13px}#me .who{padding-bottom:2px;align-self:end}}
 
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+
+/* Álló telefon: nagyobb szövegek, nagyobb, egymást kicsit fedő lapok (--ov: fedés oldalt, --vo: fedés a két sor között) */
+@media(orientation:portrait) and (max-width:699px){
+  header button{font-size:16px}.say{font-size:16px}.openhand span{font-size:16px}.openhand img{width:16px;height:16px}
+  .plaque{font-size:18px}.plaque small{font-size:16px}.note,.sum div{font-size:17px}.suits small{font-size:16px}
+  button{font-size:17px}button.go{font-size:19px}.grid i,.ks i{font-size:17px}.grid button{padding-inline:8px 7px}
+  table,.set{font-size:18px}th{font-size:17px}
+  #hand{--ov:20px;--vo:62px;--up:7px;gap:0;padding-right:var(--ov)}
+  #hand .card{width:calc(99.9%/var(--n) + var(--ov));max-width:none;margin-right:calc(var(--ov)*-1);box-shadow:-2px 0 5px #0007,0 0 0 1px #0003}
+  #hand .card:nth-child(n+6){margin-top:calc(var(--vo)*-1)}
+  #hand[data-n="6"] .card:nth-child(6){margin-top:0}
+  #hand .card.sel,#hand .card.tip{transform:translateY(calc(var(--up)*-1));z-index:auto}
+  #hand .card.sel{box-shadow:0 0 0 3px var(--red),0 9px 14px #0008}#hand .card.tip{box-shadow:0 0 0 3px #fff,0 9px 14px #0008}
+  #me{margin-bottom:11px}
+}
+@media(orientation:portrait) and (max-width:699px) and (min-height:731px){
+  .backs{height:24px;margin-top:5px}.sheet{padding:12px}.table .c{width:88px}
+  .name,#me .name,.pts{font-size:20px}
+  #hand{--ov:22px;--vo:54px}
+}
+@media(orientation:portrait) and (max-width:699px) and (min-height:731px) and (max-height:869px){.backs{display:none}.bar,.acts,.ks{margin-top:8px}}
+@media(orientation:portrait) and (max-width:699px) and (max-height:780px){.sheet{padding:8px 10px}.bar,.acts,.ks{margin-top:6px}.grid{gap:5px;margin-top:6px}.sheet button{min-height:42px}.seg button{min-height:38px}.ks{grid-template-columns:1fr 1fr}.ks button{font-size:16px;padding-inline:8px;gap:5px}#hand{--vo:66px}}
+@media(orientation:portrait) and (max-width:699px) and (max-height:700px){#app:has(.fin) #con{display:none}.sheet{padding:6px 10px}.sheet button{min-height:40px}.seg button{min-height:36px}.note{margin-top:3px}.plaque{padding-block:3px}.plaque small{line-height:1.05}#hand{--vo:70px}#me{margin-bottom:9px}}
+@media(orientation:portrait) and (min-width:380px) and (max-width:699px) and (min-height:870px){
+  body{font-size:20px}button{font-size:19px;min-height:52px}button.go{font-size:22px}h2{font-size:26px}h3{font-size:22px}
+  header button{font-size:17px}header svg{width:23px;height:23px}
+  .name,#me .name,.pts{font-size:21px}.say{font-size:18px}.openhand span{font-size:17px}
+  .plaque{font-size:20px;padding-left:13px}.plaque small{font-size:18px}.plaque img{width:29px;height:29px}.val{font-size:23px}
+  .note,.sum div{font-size:18px}.wait{font-size:21px}.grid i,.ks i{font-size:19px}.grid button{padding-inline:9px 8px}
+  .seg button{min-height:46px}.suits small{font-size:17px}.sum b{font-size:28px}table,.set{font-size:19px}th{font-size:18px}
+  .tipb{min-height:48px}.table .c{width:98px}.bar,.ks,.acts{margin-top:8px}
+  #hand{--ov:24px;--vo:42px;--up:9px}#me{margin-bottom:13px}
+}
 </style></head><body>
 <div id="app">
 <svg id="cloth" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
@@ -942,7 +975,7 @@ function draw() {
   const nt = b ? b.nt && S.phase !== 'bid' : false, hand = sorted(S.hands[0], S.phase === 'bid' && build ? build.nt : nt);
   const ok = myTurn && S.phase === 'play' ? U.legal(S, 0) : null;
   $('hand').className = dealt ? 'deal' : ''; dealt = false;
-  $('hand').style.setProperty('--n', hand.length > 10 ? 6 : 5);
+  $('hand').style.setProperty('--n', $('hand').dataset.n = hand.length > 10 ? 6 : 5);
   $('hand').innerHTML = hand.map((c, i) => `<button class="card${ok && !ok.includes(c) ? ' off' : ''}${sel.includes(c) ? ' sel' : ''}${tip === c ? ' tip' : ''}${S.phase === 'bid' && S.turn === 0 && S.picked?.includes(c) ? ' got' : ''}" style="--i:${i}" data-c="${c}" aria-label="${label(c)}" ${myTurn && (S.phase === 'bid' || ok?.includes(c)) ? '' : 'disabled'}>${card(c)}</button>`).join('');
   $('bTrick').hidden = !(S.phase === 'play' && S.tricks.length);
 }
